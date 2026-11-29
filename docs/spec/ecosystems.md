@@ -103,7 +103,9 @@ Ecosystems are built in this order (chakrit, 2026-11-29):
 
 1. Rust (cargo): "cargo first to basically self-dogfood"
 2. npm
-3. Python
+3. Python: uv only; pip only if its support is simple and needs no heavy Python
+   machinery (chakrit, 2026-11-29: "python supoprted is uv-only, pip only if its
+   support is simple and doesn't require heavy python machinery to assist.")
 4. Go
 5. Ruby
 6. Java
