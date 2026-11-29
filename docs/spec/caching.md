@@ -16,10 +16,14 @@ Every registry serves two kinds of response, and they need different rules:
 | Class     | Examples                                                                         | Changes?             | Rule                                     |
 | --------- | -------------------------------------------------------------------------------- | -------------------- | ---------------------------------------- |
 | Artifacts | npm tarballs, wheels, sdists, `.gem`, `.crate`, Go module `.zip`                 | never under one hash | keep, or evict per the cache mode        |
-| Metadata  | npm packuments, PyPI index, compact index, cargo sparse index, Go `@v/list`      | yes                  | refresh after `metadata_ttl`             |
+| Metadata  | npm packuments, PyPI index, compact index, cargo sparse index, Go `@v/list`      | yes                  | fetched once per server process          |
 
-The cache modes below govern artifacts. Metadata needs a freshness policy, or installs
-miss newly published versions.
+Metadata (each package's own list of versions, tags and file hashes) is fetched from
+upstream on its first request in a server process and reused for the rest of that
+process; it is never stored in a persistent layer, and there is no time setting for it
+(chakrit, 2026-11-29: "if metadata_ttl is 0, why have that key at all to start with. i
+think just cache on first run process-global-wide"). A new server process sees what
+upstream has published since. The cache modes below govern artifacts.
 
 Artifacts pass through byte for byte: every tool checks hashes (npm `integrity`, pip and
 lockfile hashes, cargo index checksums, Go's checksum database). Metadata that embeds
@@ -35,10 +39,10 @@ the file behind an artifact URL stays the same: some registries allow re-publish
 - Every artifact is keyed by the content hash its metadata gives (npm `integrity`, PyPI
   sha256, the cargo index checksum, Go's checksum database, OCI digests, RubyGems
   compact-index checksums), not by its URL. A re-published file has a new hash, which
-  the metadata reports once it is refreshed after `metadata_ttl`; that is a new key and
-  a fresh download, and the old copy ages out under the layer's policy.
+  the metadata reports in the next server process; that is a new key and a fresh
+  download, and the old copy ages out under the layer's policy.
 - An artifact whose metadata carries no hash (such as a Maven SNAPSHOT) is treated as
-  changeable and rechecked after `metadata_ttl`, like metadata.
+  changeable and fetched once per server process, like metadata.
 - Two writers storing the same object cannot conflict, so several CI runners can share
   one remote layer.
 
@@ -74,13 +78,12 @@ path = "/var/cache/kagami"
 mode = "lru"        # "full" keeps everything; "lru" evicts least-recently-used
 max_size = "20GB"   # lru: evict down to this size
 max_age = "30d"     # optional: drop artifacts unused this long
-metadata_ttl = "5m" # how long metadata is served before revalidating
 ```
 
 Defaults for a layer with no `cache` table (chakrit, 2026-11-29: "defaults use mode lru"
 and "size/age i think just give default size of 10gb and age unset."): `mode = "lru"`,
 `max_size = "5GB"` (chakrit, 2026-11-29: "reduce that default size to 5GB plz"), no
-`max_age`. Proposed: `metadata_ttl = "5m"`.
+`max_age`.
 
 No per-ecosystem settings (chakrit, 2026-11-29: "do we want per-ecosystem tho i feel
 like that's a bit much"). Adding an optional per-ecosystem table later would not break
@@ -124,9 +127,9 @@ internal cache machinery that make sense, for example r2 we probably enable some
 http caching and such (because that's already the way http works, regardless of how we
 configure anything"). No config setting exposes this machinery.
 
-Kagami's time settings and HTTP caching do not compete; they sit at different levels.
-Within a kagami freshness window, kagami makes no HTTP call at all. After it, kagami
-makes the call, and whether HTTP answers from its own cache is HTTP's business (chakrit,
-2026-11-29: "the 5m is like = no http call at all but after 5m = http call and if http
-return cache, that's http's problem"). A layer that talks HTTP to its backend, such as
+Kagami's caching and HTTP caching do not compete; they sit at different levels. When
+kagami already holds the answer, it makes no HTTP call at all. When it does make the
+call, whether HTTP answers from its own cache is HTTP's business (chakrit, 2026-11-29,
+on an earlier time-window design: "the 5m is like = no http call at all but after 5m =
+http call and if http return cache, that's http's problem"). A layer that talks HTTP to its backend, such as
 R2, follows standard HTTP caching headers as part of its own machinery.

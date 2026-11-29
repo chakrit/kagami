@@ -42,7 +42,7 @@ built last, after everything else (chakrit, 2026-11-29: "after, last even").
 
 - Protocol: the OCI distribution API (`/v2/…` manifests and blobs). Blobs are addressed
   by digest, which fits the content-addressed artifact store ([`caching.md`](caching.md));
-  manifests fetched by tag are metadata and need the freshness rule.
+  manifests fetched by tag are metadata, fetched once per server process.
 - Pointing the tool at kagami is the operator's job in the container daemon's own
   config (Docker's `registry-mirrors`, containerd's registry hosts config), not
   `kagami run` or `kagami inject`. Docker's `registry-mirrors` applies only to Docker
