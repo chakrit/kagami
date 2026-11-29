@@ -12,6 +12,7 @@ each rule below follows `github.com/ace-rs/ace` (its `Cargo.toml`, `AGENTS.md` a
 - Stable Rust pinned in `rust-toolchain.toml` (ace pins `channel = "1.96.0"`,
   `components = ["rustfmt", "clippy"]`, `profile = "minimal"`).
 - One binary crate, `edition = "2024"`, no workspace and no library crate.
+- `license = "MIT"`, matching the repo's `LICENSE` (chakrit, 2026-11-29: "MIT's fine").
 - `src/main.rs` starts with `#![deny(warnings)]`. A task is done only with
   `cargo clippy --all-targets --all-features` and `cargo test` both clean.
 - `[profile.test] debug = "line-tables-only"`, as in ace.

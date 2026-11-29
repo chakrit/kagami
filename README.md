@@ -58,4 +58,4 @@ The design lives in [`docs/spec/`](docs/spec/README.md).
 
 ## License
 
-Not chosen yet.
+MIT; see [`LICENSE`](LICENSE).
