@@ -9,8 +9,17 @@ public package registries: a single CLI that starts its own cache, with no image
 
 **Status:** early. Cargo works end to end with memory and local disk cache layers:
 `serve`, `start`, `stop`, `status`, `run`, `inject` and `layers`. Other ecosystems,
-`env`, `init`, `prune` and the R2 layer are still planned. There are no release binaries yet;
-build from source with `cargo install --path .`.
+`env`, `init`, `prune` and the R2 layer are still planned.
+
+## Install
+
+```sh
+brew install chakrit/tap/kagami
+```
+
+Or download a binary for macOS, Linux or Windows from the
+[releases page](https://github.com/chakrit/kagami/releases), or build from source with
+`cargo install --path .`. Changes per release are in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Usage
 

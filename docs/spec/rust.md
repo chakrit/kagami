@@ -95,7 +95,7 @@ or `aws-lc-rs` (`code` · rustls-ring-provider).
 - ga42 cannot run Rust builds (chakrit, 2026-11-24: "ga42 CANT RUN RUST BUILDS"); every
   build and test runs through Dagu on a `big=yes` worker (chakrit, 2026-11-29: "just use
   dagu to help w the builds"), per `~/work/control/dagu/guide.md`.
-- Release binaries cross-build with `cargo zigbuild --release` for
-  `{aarch64,x86_64}-apple-darwin`, `{aarch64,x86_64}-unknown-linux-{gnu,musl}` and
-  `x86_64-pc-windows-gnu`, as ace's `build-all.sh` does. Release uses plain `cargo` and
-  `git` with no release tooling.
+- Release binaries cross-build for `{aarch64,x86_64}-apple-darwin`,
+  `{aarch64,x86_64}-unknown-linux-{gnu,musl}` and `x86_64-pc-windows-gnu`, as ace's
+  `build-all.sh` does; targets, scripts and steps are in [`release.md`](release.md).
+  Release uses plain `cargo` and `git` with no release tooling.

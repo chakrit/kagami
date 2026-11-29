@@ -61,6 +61,8 @@ and follow it before anything else.
   stands. Keep it current in the same change as any user-facing change (chakrit,
   2026-11-29: "note to create and maintain a readme.md for humans as well"). Agent rules
   and design detail stay in this file and `docs/spec/`.
+- `CHANGELOG.md`: add every user-facing change under `## [Unreleased]` in the same
+  change. Releases follow `docs/spec/release.md`.
 
 ## Durable artifacts
 

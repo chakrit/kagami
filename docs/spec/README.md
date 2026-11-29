@@ -59,15 +59,16 @@ Keep one row per spec file. Update this table in the same change when adding, re
 retiring a file. Read it before adding a spec; amend the existing file when its subject
 already has a row.
 
-| File            | Covers                                                                    | Status |
-| --------------- | ------------------------------------------------------------------------- | ------ |
-| `overview.md`   | what kagami is, goals, non-goals, prior art                               | draft  |
-| `cli.md`        | commands, server lifecycle, run file, `kagami run` injection              | draft  |
-| `config.md`     | `kagami.toml` search order, defaults, env substitution, upstreams         | draft  |
-| `caching.md`    | layer chain, cache classes, content addressing, cache policy, layer kinds | draft  |
-| `ecosystems.md` | per-registry protocol, tool variables, download routing                   | draft  |
-| `rust.md`       | Rust toolchain, crates, layout, tests, builds                             | draft  |
-| `server.md`     | listening address, authentication, HTTP versions and TLS                  | draft  |
+| File            | Covers                                                                    | Status      |
+| --------------- | ------------------------------------------------------------------------- | ----------- |
+| `overview.md`   | what kagami is, goals, non-goals, prior art                               | draft       |
+| `cli.md`        | commands, server lifecycle, run file, `kagami run` injection              | draft       |
+| `config.md`     | `kagami.toml` search order, defaults, env substitution, upstreams         | draft       |
+| `caching.md`    | layer chain, cache classes, content addressing, cache policy, layer kinds | draft       |
+| `ecosystems.md` | per-registry protocol, tool variables, download routing                   | draft       |
+| `rust.md`       | Rust toolchain, crates, layout, tests, builds                             | draft       |
+| `server.md`     | listening address, authentication, HTTP versions and TLS                  | draft       |
+| `release.md`    | versions, changelog, release assets and steps, Homebrew tap hand-off      | implemented |
 
 ## Format
 
