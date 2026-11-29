@@ -27,14 +27,13 @@ each rule below follows `github.com/ace-rs/ace` (its `Cargo.toml`, `AGENTS.md` a
 
 ## Crates
 
-| Need                      | Crate                                                                                                       |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Argument parsing          | `clap` (derive); help text in doc comments, matching behavior                                               |
-| Output, progress, prompts | `console`, `indicatif`, `inquire`; default features trimmed                                                 |
-| Errors                    | `thiserror`; no `anyhow`                                                                                    |
-| Config                    | `serde` with `toml`; `toml_edit` for comment-preserving edits (`kagami init` and later writers)             |
-| HTTP client               | rustls only, never OpenSSL or `aws-lc-rs`; reqwest uses the `ring` provider (`code` · rustls-ring-provider) |
-| Tests                     | `tempfile`, `assert_cmd`, `predicates`                                                                      |
+| Need                      | Crate                                                                                           |
+| ------------------------- | ----------------------------------------------------------------------------------------------- |
+| Argument parsing          | `clap` (derive); help text in doc comments, matching behavior                                   |
+| Output, progress, prompts | `console`, `indicatif`, `inquire`; default features trimmed                                     |
+| Errors                    | `thiserror`; no `anyhow`                                                                        |
+| Config                    | `serde` with `toml`; `toml_edit` for comment-preserving edits (`kagami init` and later writers) |
+| Tests                     | `tempfile`, `assert_cmd`, `predicates`                                                          |
 
 **Async**, unlike ace, because kagami needs HTTP/2 ([`server.md`](server.md)), and
 Rust's HTTP/2 implementation runs on tokio. The async crates, picked under the
@@ -47,6 +46,9 @@ dependency rule above, with `sha2` for artifact content hashes:
 | Optional TLS         | `tokio-rustls` on rustls with `ring`                                                                          |
 | Upstream HTTP client | `reqwest` with `http2`, `rustls-no-provider` and `ring` (`code` · rustls-ring-provider)                       |
 | Content hashes       | `sha2`                                                                                                        |
+
+TLS, toward tools and upstreams, is rustls with the `ring` provider only, never OpenSSL
+or `aws-lc-rs` (`code` · rustls-ring-provider).
 
 ## Code layout
 

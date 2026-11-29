@@ -9,12 +9,18 @@ the background, and every other command finds it through a **run file**.
 
 chakrit, 2026-11-29: "perhaps create `kagami serve` perhaps it writes a simple run file
 and the cli just detect that. howabout also a `kagami start` where it start s in the
-background for you."
+background for you." `kagami stop` and `kagami status` pair with `start` (chakrit,
+2026-11-29: "A)", choosing both).
 
-| Command        | Behavior                                                                         |
-| -------------- | -------------------------------------------------------------------------------- |
-| `kagami serve` | Run the proxy in the foreground. Write the run file on start, remove it on exit. |
-| `kagami start` | Start `kagami serve` in the background, wait until it answers, then return.      |
+| Command         | Behavior                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `kagami serve`  | Run the proxy in the foreground. Write the run file on start, remove it on exit.           |
+| `kagami start`  | Start `kagami serve` in the background, wait until it answers, then return.                |
+| `kagami stop`   | Stop the server for the current config.                                                    |
+| `kagami status` | List running servers with their config, address, and cache sizes, read from the run files. |
+
+The server listens on loopback unless `--listen <addr:port>` says otherwise
+([`server.md`](server.md), "Listening address").
 
 The minimal CI flow is two commands, with no config file (chakrit, 2026-11-29: "as
 little as `kagami start` and `kagami run pnpm install` should be enough to get going
@@ -25,36 +31,19 @@ kagami start
 kagami run pnpm install
 ```
 
-### Run file (intended)
+### Run file (proposed)
 
 The run file is how the CLI detects a running server. Proposed shape, not yet agreed:
 
+- One run file per config, keyed by the config file's path, or a fixed key for the
+  defaults, so servers for different configs can run side by side and each command
+  finds its own.
 - Location: under the runtime directory (`$XDG_RUNTIME_DIR/kagami/`), falling back to
-  the cache directory where no runtime directory exists (macOS); one file per config,
-  as below.
+  the cache directory where no runtime directory exists (macOS).
 - Contents: the server's address and port, its process ID, the config file it loaded,
   and its start time.
 - Staleness: a run file whose process is gone, or whose address does not answer, counts
   as no server.
-
-`kagami run` uses a running server when one matches, and otherwise starts a server for
-the length of the command and stops it after (chakrit, 2026-11-29: "A) but it must also
-detect existing running server (as per kagami.toml if set)"). A matching server is one
-running with the same `kagami.toml` the command would use, or with the defaults when no
-`kagami.toml` is set.
-
-Proposed: one run file per config (keyed by the config file's path, or a fixed key for
-the defaults), so servers for different configs can run side by side and each command
-finds its own. Two `kagami run`s that both start their own server share the layers'
-storage, which must therefore tolerate concurrent writers.
-
-`kagami stop` and `kagami status` pair with `start` (chakrit, 2026-11-29: "A)", choosing
-both):
-
-| Command         | Behavior                                                                                   |
-| --------------- | ------------------------------------------------------------------------------------------ |
-| `kagami stop`   | Stop the server for the current config.                                                    |
-| `kagami status` | List running servers with their config, address, and cache sizes, read from the run files. |
 
 ## Environment commands
 
@@ -68,8 +57,19 @@ From the brief: kagami "must allow very easy to use local env injection".
 
 `kagami inject` covers tools that environment variables cannot fully configure (chakrit,
 2026-11-29: "i think kagami inject is supposed to do that: inject cargo config or
-whatever config is needed"). Cargo is the first such case: its registry replacement may
-need a config file ([`ecosystems.md`](ecosystems.md)).
+whatever config is needed"). Cargo is the first such case: its registry replacement
+needs a config file ([`ecosystems.md`](ecosystems.md)).
+
+### Which server `kagami run` uses
+
+`kagami run` uses a running server when one matches, and otherwise starts a server for
+the length of the command and stops it after (chakrit, 2026-11-29: "A) but it must also
+detect existing running server (as per kagami.toml if set)"). A matching server is one
+running with the same `kagami.toml` the command would use, or with the defaults when no
+`kagami.toml` is set.
+
+Two `kagami run`s that both start their own server share the layers' storage, which
+must therefore tolerate concurrent writers.
 
 ### How `kagami run` injects
 
@@ -88,6 +88,22 @@ pointed at a dead server, and parallel runs cannot overwrite each other.
 - `kagami inject` on its own is the persistent form, for users who want the settings to
   stick.
 
+The shim also sets any variable a tool uses to pass its own path to children, pointing
+it at the shim (chakrit, 2026-11-29: "set CARGO inside the shim"). For cargo this is
+`CARGO`: the cargo docs say that if `CARGO` is set, "Cargo will forward this value
+instead of setting it to its own auto-detected path when it builds crates and when it
+executes build scripts and external subcommands". So build scripts, `cargo run` and
+`cargo test` binaries, and xtask-style tools that call `$CARGO` all go through the shim.
+
+Shim requirements (intended): find the real tool by searching `PATH` with the shim's own
+directory removed, so it never calls itself; add kagami's settings once even when nested
+shims stack; and work on Windows (a candidate is the `kagami` binary itself acting as
+the shim when invoked under the tool's name).
+
+The variables per tool are in [`ecosystems.md`](ecosystems.md).
+
+### Nested calls and gaps
+
 Nested calls inherit both, since child processes inherit environment and `PATH`: a
 package script such as `"dev": "pnpm ci && pnpm serve"` reaches kagami at every level.
 Known gaps, where a nested call bypasses kagami and fetches upstream directly (slower,
@@ -103,34 +119,19 @@ not broken):
   `kagami run` work as anywhere else. The static Linux (musl) release binaries in
   [`rust.md`](rust.md) serve this; a disk layer keeps its cache across builds only when
   its directory is mounted too, or the config uses a remote layer such as R2.
-
-Hermetic build systems (Bazel, Buck2, Pants, Nix) and scripts that run tools under
-`env -i` clear the environment for each step, so `kagami run` cannot reach inside them.
-They are treated like containers: kagami goes inside, configured through the build
-system's own registry or mirror settings, not wrapped around it from outside (chakrit,
-2026-11-29: "i think `kagami run bazel build` needed to be treated like `kagami run
-docker run` i.e. kagami should be inside, not outside").
+- Hermetic build systems (Bazel, Buck2, Pants, Nix) and scripts that run tools under
+  `env -i` clear the environment for each step, so `kagami run` cannot reach inside
+  them. They are treated like containers: kagami goes inside, configured through the
+  build system's own registry or mirror settings, not wrapped around it from outside
+  (chakrit, 2026-11-29: "i think `kagami run bazel build` needed to be treated like
+  `kagami run docker run` i.e. kagami should be inside, not outside").
 
 Not a gap: `sudo`. People run `sudo kagami run cargo build`, which keeps kagami's
 environment, not `kagami run sudo cargo build` (chakrit, 2026-11-29: "are you
 suggesting people would sudo inside kagami?"). Do not list it as a gap or design around
 it.
 
-The shim also sets any variable a tool uses to pass its own path to children, pointing
-it at the shim (chakrit, 2026-11-29: "set CARGO inside the shim"). For cargo this is
-`CARGO`: the cargo docs say that if `CARGO` is set, "Cargo will forward this value
-instead of setting it to its own auto-detected path when it builds crates and when it
-executes build scripts and external subcommands". So build scripts, `cargo run` and
-`cargo test` binaries, and xtask-style tools that call `$CARGO` all go through the shim.
-
-Shim requirements (intended): find the real tool by searching `PATH` with the shim's own
-directory removed, so it never calls itself; add kagami's settings once even when nested
-shims stack; and work on Windows (a candidate is the `kagami` binary itself acting as
-the shim when invoked under the tool's name).
-
-The variables per tool are in [`ecosystems.md`](ecosystems.md).
-
-## Config commands
+## Cache and config commands
 
 | Command         | Behavior                                                  |
 | --------------- | --------------------------------------------------------- |

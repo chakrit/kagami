@@ -21,16 +21,19 @@ The spec uses these words in one sense each (chakrit, 2026-11-29, asking for "in
 over "metadata" and for "package" never to mean a whole ecosystem: "that's also
 confusing").
 
-| Term     | Means                                                                  |
-| -------- | ---------------------------------------------------------------------- |
-| registry | one ecosystem's package server: crates.io, npm, PyPI, or a mirror      |
-| package  | one named package in a registry: `serde`, `react`, `ace`               |
-| index    | a package's versions, tags and file hashes, as the registry lists them |
-| artifact | one downloadable file of one version: a `.crate`, tarball, wheel       |
-| layer    | one cache store in the lookup chain: memory, disk, R2, `source`        |
+| Term     | Means                                                                                    |
+| -------- | ---------------------------------------------------------------------------------------- |
+| registry | one ecosystem's package server: crates.io, npm, PyPI, or a mirror                        |
+| package  | one named package in a registry: `serde`, `react`, `ace`                                 |
+| index    | a package's versions, tags and file hashes, as the registry lists them; never "metadata" |
+| artifact | one downloadable file of one version: a `.crate`, tarball, wheel                         |
+| layer    | one cache store in the lookup chain: memory, disk, R2, `source`                          |
 
 Examples of an index: an npm packument, a cargo index file, a PyPI project page, Go's
 `@v/list`.
+
+"The brief", quoted across these files, is chakrit's first draft of kagami (2026-11-29).
+It has been folded into this spec and removed; its quotes stand as his words.
 
 ## Goals
 

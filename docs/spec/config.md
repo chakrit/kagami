@@ -12,7 +12,9 @@ With no config file, kagami runs with a disk cache in front of the public regist
 lives in the user cache directory (`$XDG_CACHE_HOME/kagami`, else the platform's cache
 directory), so a CI job caches that one directory between runs.
 
-## Shape from the brief
+## Shape
+
+The shape comes from the brief:
 
 ```toml
 layers = [
@@ -42,7 +44,9 @@ urls = []
 ```
 
 - `layers` lists layer names in lookup order; `[layers.<name>]` configures each one by
-  `kind`. Kinds are in [`caching.md`](caching.md).
+  `kind`. Kinds are in [`caching.md`](caching.md), "Layer kinds".
+- `[layers.<name>.cache]` sets the layer's cache policy ([`caching.md`](caching.md),
+  "Policy block").
 - Values of the form `$VAR` are replaced from the environment, so secrets stay out of the
   file.
 - `[sources.<ecosystem>]` and `[mirrors.<name>]` choose where a miss is fetched from.
