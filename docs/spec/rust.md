@@ -75,7 +75,7 @@ or `aws-lc-rs` (`code` · rustls-ring-provider).
 - Integration tests: `tests/<command>_test.rs`, helpers in `tests/common/`. A `TestEnv`
   wraps a `tempfile::TempDir`; every CLI invocation calls `env_clear()` and points `HOME`
   and `XDG_*` into the sandbox. A test outcome never depends on the machine it runs on.
-- Upstream registries are replaced by recording fakes; a test that reaches a real
+- Upstreams are replaced by recording fakes; a test that reaches a real
   registry is `#[ignore]` and bounded by the client's own timeout.
 
 ## Builds

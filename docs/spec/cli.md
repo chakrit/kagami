@@ -106,8 +106,8 @@ The variables per tool are in [`ecosystems.md`](ecosystems.md).
 
 Nested calls inherit both, since child processes inherit environment and `PATH`: a
 package script such as `"dev": "pnpm ci && pnpm serve"` reaches kagami at every level.
-Known gaps, where a nested call bypasses kagami and fetches upstream directly (slower,
-not broken):
+Known gaps, where a nested call bypasses kagami and fetches from the public registry
+directly (slower, not broken):
 
 - A tool that calls the real binary by an absolute path it did not get from kagami.
 - Containers (`docker build`, `docker run`): they inherit neither, and `127.0.0.1` inside

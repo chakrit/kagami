@@ -5,7 +5,7 @@ your package manager at it and repeat installs come from your own disk, or from 
 bucket in CI, instead of from the internet.
 
 It is meant as a lightweight alternative to Sonatype Nexus for the one job of mirroring
-upstream packages: a single CLI that starts its own cache, with no image hosting.
+public package registries: a single CLI that starts its own cache, with no image hosting.
 
 **Status:** design stage. There is no code yet; nothing below works today.
 

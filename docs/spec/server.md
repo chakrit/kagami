@@ -32,7 +32,7 @@ HTTP/2 traffic to kagami comes mainly with TLS; h2c serves clients that opt in.
 
 None on the kagami server. chakrit, 2026-11-29: "for kagami server we probably don't
 want any authenticaiton. trust-based all the way, (except for where tis' needed like on
-mirros/upstreams etc.)". Credentials exist only toward upstreams and mirrors that need
+mirros/upstreams etc.)". Credentials exist only toward upstreams that need
 them ([`config.md`](config.md)).
 
 ## Toward upstreams

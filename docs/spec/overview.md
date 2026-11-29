@@ -4,7 +4,7 @@ Status: draft
 
 ## What kagami is
 
-Kagami (鏡, "mirror") is a simple, minimal mirror and cache for public upstream package
+Kagami (鏡, "mirror") is a simple, minimal mirror and cache for public package
 registries. It is CLI-first and local-first: it installs and runs on a developer's
 machine, and it drops into a CI/CD pipeline with almost no setup. It is a lightweight,
 purpose-built alternative to Sonatype Nexus, without Nexus's image hosting and other
@@ -19,15 +19,20 @@ the way back.
 
 The spec uses these words in one sense each (chakrit, 2026-11-29, asking for "index"
 over "metadata" and for "package" never to mean a whole ecosystem: "that's also
-confusing").
+confusing"; and, on mirrors, "upstream is upstream but we miust allow: - specifying
+custom mirror list - support cases where operator ran their own mirror", then "that's
+why we need the bloody glossary", accepting these definitions: "your recs is fine").
 
-| Term     | Means                                                                                    |
-| -------- | ---------------------------------------------------------------------------------------- |
-| registry | one ecosystem's package server: crates.io, npm, PyPI, or a mirror                        |
-| package  | one named package in a registry: `serde`, `react`, `ace`                                 |
-| index    | a package's versions, tags and file hashes, as the registry lists them; never "metadata" |
-| artifact | one downloadable file of one version: a `.crate`, tarball, wheel                         |
-| layer    | one cache store in the lookup chain: memory, disk, R2, `source`                          |
+| Term            | Means                                                                                                                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| registry        | any server that speaks an ecosystem's package protocol: a public registry, a mirror, or kagami as the tools see it                                                                                                                                      |
+| public registry | the registry an ecosystem runs as its canonical home, which tools use out of the box: crates.io, registry.npmjs.org, PyPI, rubygems.org, Maven Central, Docker Hub                                                                                      |
+| mirror          | a registry other than the public registry that serves the same protocol with a full or partial copy of it: a third-party public mirror (npmmirror.com, a university PyPI mirror) or one the operator runs (Verdaccio, devpi, Nexus, an internal server) |
+| upstream        | a role, not a kind of server: wherever the `source` layer fetches a miss from; the public registry by default, or the mirrors the config lists                                                                                                          |
+| package         | one named package in a registry: `serde`, `react`, `ace`                                                                                                                                                                                                |
+| index           | a package's versions, tags and file hashes, as the registry lists them; never "metadata"                                                                                                                                                                |
+| artifact        | one downloadable file of one version: a `.crate`, tarball, wheel                                                                                                                                                                                        |
+| layer           | one cache store in the lookup chain: memory, disk, R2, `source`                                                                                                                                                                                         |
 
 Examples of an index: an npm packument, a cargo index file, a PyPI project page, Go's
 `@v/list`.
@@ -51,7 +56,7 @@ It has been folded into this spec and removed; its quotes stand as his words.
 ## Non-goals
 
 - Hosting or publishing your own packages or images, or acting as a general repository
-  manager. Caching upstream container registries is in scope
+  manager. Caching container registries is in scope
   ([`ecosystems.md`](ecosystems.md)).
 - Reaching into containers from outside ([`cli.md`](cli.md)).
 

@@ -1,6 +1,6 @@
 # kagami
 
-Kagami is a CLI-first, local-first mirror and cache for public upstream package
+Kagami is a CLI-first, local-first mirror and cache for public package
 registries (npm, Python, Ruby, Go, Rust and others), with configurable cache layers and
 storage backends. The repo has no code yet.
 
@@ -9,13 +9,16 @@ storage backends. The repo has no code yet.
 Use each word in this one sense, in docs, code and conversation (`docs/spec/overview.md`,
 "Terms"):
 
-| Term     | Means                                                                                    |
-| -------- | ---------------------------------------------------------------------------------------- |
-| registry | one ecosystem's package server: crates.io, npm, PyPI, or a mirror                        |
-| package  | one named package in a registry: `serde`, `react`, `ace`                                 |
-| index    | a package's versions, tags and file hashes, as the registry lists them; never "metadata" |
-| artifact | one downloadable file of one version: a `.crate`, tarball, wheel                         |
-| layer    | one cache store in the lookup chain: memory, disk, R2, `source`                          |
+| Term            | Means                                                                                                                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| registry        | any server that speaks an ecosystem's package protocol: a public registry, a mirror, or kagami as the tools see it                                                                                                                                      |
+| public registry | the registry an ecosystem runs as its canonical home, which tools use out of the box: crates.io, registry.npmjs.org, PyPI, rubygems.org, Maven Central, Docker Hub                                                                                      |
+| mirror          | a registry other than the public registry that serves the same protocol with a full or partial copy of it: a third-party public mirror (npmmirror.com, a university PyPI mirror) or one the operator runs (Verdaccio, devpi, Nexus, an internal server) |
+| upstream        | a role, not a kind of server: wherever the `source` layer fetches a miss from; the public registry by default, or the mirrors the config lists                                                                                                          |
+| package         | one named package in a registry: `serde`, `react`, `ace`                                                                                                                                                                                                |
+| index           | a package's versions, tags and file hashes, as the registry lists them; never "metadata"                                                                                                                                                                |
+| artifact        | one downloadable file of one version: a `.crate`, tarball, wheel                                                                                                                                                                                        |
+| layer           | one cache store in the lookup chain: memory, disk, R2, `source`                                                                                                                                                                                         |
 
 ## ACE
 

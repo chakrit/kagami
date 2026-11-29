@@ -5,9 +5,9 @@ Status: draft
 ## Layer chain
 
 Layers are tried in the configured order (the brief's "hall of mirrors"). A request
-falls through the layers until one has the object; the last stop is upstream, the
-registry or a mirror. On a hit in a lower layer, the object is copied into the faster
-layers above it. Layer order is set in [`config.md`](config.md).
+falls through the layers until one has the object; the last stop is the upstream: the
+public registry or a configured mirror. On a hit in a lower layer, the object is copied
+into the faster layers above it. Layer order is set in [`config.md`](config.md).
 
 ## Two cache classes
 
@@ -98,15 +98,15 @@ Kinds from the brief; the notes are the agent's and unverified.
 | ---------- | -------------------------------------------------------------------- | ----------------------------------------------------- |
 | Memory     | small LRU, e.g. one build where several images fetch the same things | per process                                           |
 | Local      | disk                                                                 | the default layer; also NFS and other mounted storage |
-| S3-compat  | store mirrors on S3 or R2                                            |                                                       |
+| S3-compat  | store the cache on S3 or R2                                          |                                                       |
 | PostgreSQL | cache binaries in a database                                         | slow for large blobs; better for key-to-hash lookups  |
 | D1         | cache binaries in D1                                                 | small row limit, API access only; better for lookups  |
-| Source     | the registry, or the mirrors configured for it                       | a meta layer, the end of the chain                    |
+| Source     | the upstream: the public registry, or the mirrors configured for it  | a meta layer, the end of the chain                    |
 
-A mirror is not a layer kind: it is an upstream the `source` layer fetches from
-([`config.md`](config.md), "Upstreams"). Rsync fits as a way to seed or sync a local
-layer rather than as a layer kind. Other kinds may follow ("Whatever else that make
-sense").
+A mirror is a registry, not a layer kind: the `source` layer fetches from it when the
+config lists it as upstream ([`config.md`](config.md), "Upstreams"). Rsync fits as a way
+to seed or sync a local layer rather than as a layer kind. Other kinds may follow
+("Whatever else that make sense").
 
 ### Layer internals
 

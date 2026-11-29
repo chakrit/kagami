@@ -59,11 +59,13 @@ The brief's shape stands: the `source` layer is an explicit entry in `layers`, w
 "`source` have to be explicit because we might want cases where people don't want
 anything else but their source/mirror to be userd".
 
-Mirrors are upstreams, not layers, and the config must allow both a custom mirror list
-and a mirror the operator runs themselves (chakrit, 2026-11-29: "upstream is upstream
-but we miust allow: - specifying custom mirror list - support cases where operator ran
-their own mirror"). `[sources.<ecosystem>] mirrors` is the custom list; a
-`[mirrors.<name>]` entry defines one mirror, public or the operator's own.
+The upstream is the public registry unless the config lists mirrors, and the config
+must allow both a custom mirror list and a mirror the operator runs themselves
+(chakrit, 2026-11-29: "upstream is upstream but we miust allow: - specifying custom
+mirror list - support cases where operator ran their own mirror").
+`[sources.<ecosystem>] mirrors` is that ecosystem's custom list; a `[mirrors.<name>]`
+entry defines one mirror, third-party or operator-run. Terms are in
+[`overview.md`](overview.md), "Terms".
 
-Credentials for upstreams and mirrors live here, as `$VAR` references; the kagami server
-itself takes none ([`server.md`](server.md)).
+Credentials for upstreams that need them live here, as `$VAR` references; the kagami
+server itself takes none ([`server.md`](server.md)).
