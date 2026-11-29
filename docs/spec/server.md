@@ -1,0 +1,27 @@
+# Server protocols
+
+Status: draft
+
+chakrit, 2026-11-29: "well if we're going async there's no point to not use the best
+protocol available no? however we don't want to force tls-handling headaches for
+operators/devs in setups where it's not easy to get one". Earlier the same day: "ah i
+think we need http/2".
+
+## Toward tools
+
+- Plain HTTP by default, with no certificate to set up.
+- The plain port serves both HTTP/1.1 and HTTP/2 with prior knowledge (h2c), detected
+  per connection, so a client that speaks HTTP/2 gets it and every other client gets
+  HTTP/1.1.
+- TLS is optional: when the operator configures a certificate and key, the server also
+  offers HTTP/2 through ALPN. Kagami never requires TLS.
+
+Open (unverified): which tools use h2c over plain HTTP. From memory most default to
+HTTP/1.1 there (curl in cargo, Node in npm, urllib3 in pip), so most HTTP/2 traffic to
+kagami would come with TLS.
+
+## Toward upstreams
+
+Upstream requests use HTTP/2 wherever the registry offers it, multiplexing many small
+requests over one connection. This matters most for cargo's sparse index, where an
+install makes hundreds of small index requests.

@@ -32,12 +32,16 @@ each rule below follows `github.com/ace-rs/ace` (its `Cargo.toml`, `AGENTS.md` a
 | HTTP client               | rustls only, never OpenSSL or `aws-lc-rs`; reqwest uses the `ring` provider (`code` · rustls-ring-provider) |
 | Tests                     | `tempfile`, `assert_cmd`, `predicates`                        |
 
-Open: **sync or async.** ace is fully synchronous (`ureq`, no runtime, no server).
-Kagami is a server that streams large artifacts to many concurrent requests (pnpm opens
-many at once) and talks to S3-style backends. The analysis recommends async: `tokio`
-built through its plain runtime API, `hyper` for the server, `reqwest` on rustls with
-`ring` for upstream. The alternative is a thread-per-connection server with `ureq`,
-closer to ace. Not yet decided.
+**Async**, unlike ace, because kagami needs HTTP/2 ([`server.md`](server.md)), and
+Rust's HTTP/2 implementation runs on tokio. Proposed crates, each still needing approval
+before it enters `Cargo.toml`:
+
+| Need                 | Crate                                                                   |
+| -------------------- | ----------------------------------------------------------------------- |
+| Runtime              | `tokio`, built through its runtime builder rather than the `#[tokio::main]` macro (`code` · few-dependencies) |
+| Server               | `hyper` with `hyper-util`'s connection builder for HTTP/1.1 and h2c on one port |
+| Optional TLS         | `tokio-rustls` on rustls with `ring`                                    |
+| Upstream HTTP client | `reqwest` with `http2`, `rustls-no-provider` and `ring` (`code` · rustls-ring-provider) |
 
 ## Code layout
 

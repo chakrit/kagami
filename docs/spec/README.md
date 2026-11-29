@@ -67,6 +67,7 @@ already has a row.
 | `caching.md`    | layer chain, cache classes, content addressing, kinds     | draft  |
 | `ecosystems.md` | per-registry protocol, tool variables, URL rewriting      | draft  |
 | `rust.md`       | Rust toolchain, crates, layout, tests, builds             | draft  |
+| `server.md`     | HTTP versions and TLS toward tools and upstreams          | draft  |
 
 ## Format
 
