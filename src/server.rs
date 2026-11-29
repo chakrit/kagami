@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use tokio::net::TcpListener;
 
 use crate::cargo::Cargo;
-use crate::layer::LocalStore;
+use crate::layer::Layer;
 use crate::reply::{self, Response};
 
 /// Answers with the server's identity and layer sizes, for `kagami start` to see the
@@ -41,7 +41,7 @@ pub struct LayerStatus {
 
 pub struct App {
     pub cargo: Cargo,
-    pub layers: Arc<[LocalStore]>,
+    pub layers: Arc<[Layer]>,
     /// The config key the server runs with, as the run file records it.
     pub config: String,
     /// The bound address, for requests that name no host.

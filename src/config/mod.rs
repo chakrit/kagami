@@ -21,6 +21,7 @@ const CRATES_IO_INDEX: &str = "https://index.crates.io/";
 const DEFAULT_LAYER: &str = "disk";
 const SOURCE_LAYER: &str = "source";
 const LOCAL_DEFAULT_MAX_SIZE: u64 = 5_000_000_000;
+const MEMORY_DEFAULT_MAX_SIZE: u64 = 512_000_000;
 
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
@@ -44,12 +45,14 @@ pub enum ConfigError {
     DuplicateLayer { path: PathBuf, name: String },
     #[error("{}: the source layer `{name}` must come last in `layers`", path.display())]
     SourceNotLast { path: PathBuf, name: String },
-    #[error("{}: layer `{name}` has kind `{kind}`; supported kinds are `local` and `source`", path.display())]
+    #[error("{}: layer `{name}` has kind `{kind}`; supported kinds are `memory`, `local` and `source`", path.display())]
     LayerKind {
         path: PathBuf,
         name: String,
         kind: String,
     },
+    #[error("{}: layer `{name}` is a memory layer and takes no `path`", path.display())]
+    MemoryPath { path: PathBuf, name: String },
     #[error("{}: layer `{name}` is a source layer and takes no `path` or `cache`", path.display())]
     SourceSettings { path: PathBuf, name: String },
     #[error("{}: layer `{name}` has max_size `{value}`, which is not a size such as \"5GB\"", path.display())]
@@ -98,7 +101,7 @@ impl Origin {
 pub struct Config {
     pub origin: Origin,
     /// The cache layers in lookup order, without the source layer.
-    pub layers: Vec<LocalLayer>,
+    pub layers: Vec<CacheLayer>,
     /// The end of the chain; without it a miss in every layer is a miss.
     pub source: Option<Source>,
     /// Layers the file defines but the `layers` list leaves out: kept for later, not read.
@@ -106,11 +109,20 @@ pub struct Config {
 }
 
 #[derive(Debug, Clone)]
-pub struct LocalLayer {
+pub struct CacheLayer {
     pub name: String,
-    pub path: PathBuf,
+    pub kind: CacheKind,
     pub mode: Mode,
     pub max_size: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CacheKind {
+    /// Held by one server process, gone when it exits.
+    Memory,
+    Local {
+        path: PathBuf,
+    },
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -190,10 +202,12 @@ fn defaults(paths: &Paths) -> Config {
     }
 }
 
-fn default_local(name: &str, paths: &Paths) -> LocalLayer {
-    LocalLayer {
+fn default_local(name: &str, paths: &Paths) -> CacheLayer {
+    CacheLayer {
         name: name.to_string(),
-        path: paths.cache.clone(),
+        kind: CacheKind::Local {
+            path: paths.cache.clone(),
+        },
         mode: Mode::Lru,
         max_size: LOCAL_DEFAULT_MAX_SIZE,
     }
@@ -374,8 +388,8 @@ impl Validator<'_> {
         order: &[String],
         layers: &BTreeMap<String, RawLayer>,
         cargo: Vec<Upstream>,
-    ) -> Result<(Vec<LocalLayer>, Option<Source>), ConfigError> {
-        let mut locals = Vec::new();
+    ) -> Result<(Vec<CacheLayer>, Option<Source>), ConfigError> {
+        let mut caches = Vec::new();
         let mut source = None;
 
         for name in order {
@@ -387,7 +401,8 @@ impl Validator<'_> {
                 });
             }
             match layer.kind.as_str() {
-                "local" => locals.push(self.local(name, layer)?),
+                "memory" => caches.push(self.memory(name, layer)?),
+                "local" => caches.push(self.local(name, layer)?),
                 "source" => source = Some(self.source(name, layer, cargo.clone())?),
                 other => {
                     return Err(ConfigError::LayerKind {
@@ -399,35 +414,62 @@ impl Validator<'_> {
             }
         }
 
-        Ok((locals, source))
+        Ok((caches, source))
     }
 
-    fn local(&self, name: &str, raw: &RawLayer) -> Result<LocalLayer, ConfigError> {
-        let base = default_local(name, self.paths);
-        let dir = self.path.parent().unwrap_or(Path::new("/"));
-        let path = match raw.path.as_os_str().is_empty() {
-            true => base.path,
-            false => dir.join(&raw.path),
-        };
-        let Some(cache) = &raw.cache else {
-            return Ok(LocalLayer { path, ..base });
-        };
-
-        let max_size = match cache.max_size.is_empty() {
-            true => base.max_size,
-            false => size::parse(&cache.max_size).ok_or_else(|| ConfigError::BadSize {
+    fn memory(&self, name: &str, raw: &RawLayer) -> Result<CacheLayer, ConfigError> {
+        if !raw.path.as_os_str().is_empty() {
+            return Err(ConfigError::MemoryPath {
                 path: self.path.clone(),
                 name: name.to_string(),
-                value: cache.max_size.clone(),
-            })?,
-        };
+            });
+        }
 
-        Ok(LocalLayer {
-            name: base.name,
-            path,
-            mode: cache.mode,
+        let (mode, max_size) = self.policy(name, raw, MEMORY_DEFAULT_MAX_SIZE)?;
+        Ok(CacheLayer {
+            name: name.to_string(),
+            kind: CacheKind::Memory,
+            mode,
             max_size,
         })
+    }
+
+    fn local(&self, name: &str, raw: &RawLayer) -> Result<CacheLayer, ConfigError> {
+        let dir = self.path.parent().unwrap_or(Path::new("/"));
+        let path = match raw.path.as_os_str().is_empty() {
+            true => self.paths.cache.clone(),
+            false => dir.join(&raw.path),
+        };
+
+        let (mode, max_size) = self.policy(name, raw, LOCAL_DEFAULT_MAX_SIZE)?;
+        Ok(CacheLayer {
+            name: name.to_string(),
+            kind: CacheKind::Local { path },
+            mode,
+            max_size,
+        })
+    }
+
+    /// The layer's `[layer.<name>.cache]` policy, with its kind's default size.
+    fn policy(
+        &self,
+        name: &str,
+        raw: &RawLayer,
+        default_max: u64,
+    ) -> Result<(Mode, u64), ConfigError> {
+        let Some(cache) = &raw.cache else {
+            return Ok((Mode::default(), default_max));
+        };
+        if cache.max_size.is_empty() {
+            return Ok((cache.mode, default_max));
+        }
+
+        let max_size = size::parse(&cache.max_size).ok_or_else(|| ConfigError::BadSize {
+            path: self.path.clone(),
+            name: name.to_string(),
+            value: cache.max_size.clone(),
+        })?;
+        Ok((cache.mode, max_size))
     }
 
     fn source(

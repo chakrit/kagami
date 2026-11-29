@@ -7,9 +7,9 @@ bucket in CI, instead of from the internet.
 It is meant as a lightweight alternative to Sonatype Nexus for the one job of mirroring
 public package registries: a single CLI that starts its own cache, with no image hosting.
 
-**Status:** early. Cargo works end to end with a local disk cache: `serve`, `start`,
-`stop`, `status`, `run`, `inject` and `layers`. Other ecosystems, `env`, `init`, `prune`
-and the memory and R2 layers are still planned. There are no release binaries yet;
+**Status:** early. Cargo works end to end with memory and local disk cache layers:
+`serve`, `start`, `stop`, `status`, `run`, `inject` and `layers`. Other ecosystems,
+`env`, `init`, `prune` and the R2 layer are still planned. There are no release binaries yet;
 build from source with `cargo install --path .`.
 
 ## Usage

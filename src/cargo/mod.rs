@@ -22,7 +22,7 @@ pub use replacement::{inject, write_replacement};
 
 use crate::checksum::Checksum;
 use crate::config::{Source, Upstream};
-use crate::layer::{LayerError, LocalStore};
+use crate::layer::{Layer, LayerError};
 use crate::reply::{self, Response};
 use crate::upstream::{Client, UpstreamError};
 use index::{IndexCache, IndexFile};
@@ -82,7 +82,7 @@ impl CargoError {
 
 pub struct Cargo {
     client: Client,
-    layers: Arc<[LocalStore]>,
+    layers: Arc<[Layer]>,
     upstreams: Vec<UpstreamState>,
     index: IndexCache,
 }
@@ -109,7 +109,7 @@ struct ConfigJson {
 }
 
 impl Cargo {
-    pub fn new(client: Client, layers: Arc<[LocalStore]>, source: Option<&Source>) -> Self {
+    pub fn new(client: Client, layers: Arc<[Layer]>, source: Option<&Source>) -> Self {
         let upstreams = source.map_or_else(Vec::new, |s| {
             s.cargo.iter().map(UpstreamState::new).collect()
         });
@@ -279,17 +279,16 @@ fn etag_matches(header: &str, etag: &str) -> bool {
         .any(|tag| tag == etag || tag == "*")
 }
 
-async fn read_layer(layer: LocalStore, checksum: Checksum) -> Result<Bytes, CargoError> {
+async fn read_layer(layer: Layer, checksum: Checksum) -> Result<Bytes, CargoError> {
     let name = layer.name().to_string();
     let read = tokio::task::spawn_blocking(move || layer.read(&checksum)).await?;
 
-    read.map(Bytes::from)
-        .map_err(|source| CargoError::Layer { name, source })
+    read.map_err(|source| CargoError::Layer { name, source })
 }
 
 /// Offers the artifact to each layer. A layer that cannot store it leaves the request
 /// served from the bytes in hand; the failure is reported, not fatal.
-async fn store_in(layers: &[LocalStore], checksum: &Checksum, data: &Bytes) {
+async fn store_in(layers: &[Layer], checksum: &Checksum, data: &Bytes) {
     for layer in layers {
         let (store, sum, bytes) = (layer.clone(), checksum.clone(), data.clone());
         let stored = tokio::task::spawn_blocking(move || store.store(&sum, &bytes)).await;

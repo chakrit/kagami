@@ -1,5 +1,5 @@
 use super::{CmdError, Ctx};
-use crate::config::Origin;
+use crate::config::{CacheKind, Origin};
 use crate::size;
 
 pub fn run(ctx: &Ctx) -> Result<i32, CmdError> {
@@ -10,10 +10,13 @@ pub fn run(ctx: &Ctx) -> Result<i32, CmdError> {
         Origin::Defaults => println!("config: defaults (no kagami.toml found)"),
     }
     for layer in &config.layers {
+        let kind = match &layer.kind {
+            CacheKind::Memory => "memory".to_string(),
+            CacheKind::Local { path } => format!("local  {}", path.display()),
+        };
         println!(
-            "{}  local  {}  {}  max {}",
+            "{}  {kind}  {}  max {}",
             layer.name,
-            layer.path.display(),
             layer.mode.label(),
             size::format(layer.max_size)
         );

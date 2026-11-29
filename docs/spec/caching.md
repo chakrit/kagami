@@ -170,6 +170,13 @@ The memory layer is its own layer kind, used wherever a config lists it (chakrit
 for performance: "how memory layer is written, it can still use mmap if that's the
 optimal way". The implementation is picked by measurement when the layer is built.
 
+Built 2026-11-29 as `kind = "memory"`: artifacts held on the heap in one server process,
+recency kept per read, least recently used evicted first under the same `max_size` and
+`mode` rules as a local layer, and a hit in a lower layer copied into it. It takes no
+`path`. An mmap-backed variant is not measured yet: mapping memory in Rust needs
+`unsafe` (memmap2's `Mmap::map` is an `unsafe fn`), which the code rules require the
+user to approve first.
+
 The same holds for every layer: which layers a config lists is the user's choice, and
 each layer's implementation may use whatever internal caching suits its backend,
 independent of the configured policy (chakrit, 2026-11-29: "layers may have their own

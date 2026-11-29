@@ -8,49 +8,28 @@ use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use super::LayerError;
 use super::lock::UsageLock;
+use super::{LayerError, Stored};
 use crate::checksum::Checksum;
-use crate::config::{LocalLayer, Mode};
+use crate::config::Mode;
 
 const ARTIFACTS: &str = "sha256";
 const TEMP: &str = "tmp";
 
-/// What happened to an artifact offered to the layer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Stored {
-    Written,
-    AlreadyPresent,
-    /// Larger than `max_size`: passed through, never stored.
-    TooLarge,
-    /// No room even after eviction (or with eviction off in `full` mode).
-    NoRoom,
-}
-
 #[derive(Debug, Clone)]
 pub struct LocalStore {
-    name: String,
     root: PathBuf,
     mode: Mode,
     max_size: u64,
 }
 
 impl LocalStore {
-    pub fn new(config: &LocalLayer) -> Self {
+    pub fn new(root: PathBuf, mode: Mode, max_size: u64) -> Self {
         Self {
-            name: config.name.clone(),
-            root: config.path.clone(),
-            mode: config.mode,
-            max_size: config.max_size,
+            root,
+            mode,
+            max_size,
         }
-    }
-
-    pub fn name(&self) -> &str {
-        &self.name
-    }
-
-    pub fn max_size(&self) -> u64 {
-        self.max_size
     }
 
     /// Reads an artifact and marks it recently used. A copy whose bytes no longer match

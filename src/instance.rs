@@ -10,7 +10,7 @@ use tokio::net::TcpListener;
 
 use crate::cargo::Cargo;
 use crate::config::Config;
-use crate::layer::LocalStore;
+use crate::layer::Layer;
 use crate::process;
 use crate::runfile::{self, RunFile, RunFileError};
 use crate::server::{self, App, STATUS_PATH, Status};
@@ -72,7 +72,7 @@ pub async fn bind(
 
     let listener = TcpListener::bind(wanted).await.map_err(bind_error)?;
     let local = listener.local_addr().map_err(bind_error)?;
-    let layers: Arc<[LocalStore]> = config.layers.iter().map(LocalStore::new).collect();
+    let layers: Arc<[Layer]> = config.layers.iter().map(Layer::new).collect();
     let cargo = Cargo::new(client, layers.clone(), config.source.as_ref());
 
     let app = Arc::new(App {
