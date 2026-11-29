@@ -48,7 +48,13 @@ the defaults), so servers for different configs can run side by side and each co
 finds its own. Two `kagami run`s that both start their own server share the layers'
 storage, which must therefore tolerate concurrent writers.
 
-Open: a `kagami stop` and a `kagami status` to pair with `start`.
+`kagami stop` and `kagami status` pair with `start` (chakrit, 2026-11-29: "A)", choosing
+both):
+
+| Command         | Behavior                                                                  |
+| --------------- | ------------------------------------------------------------------------- |
+| `kagami stop`   | Stop the server for the current config.                                   |
+| `kagami status` | List running servers with their config, address, and cache sizes, read from the run files. |
 
 ## Environment commands
 
