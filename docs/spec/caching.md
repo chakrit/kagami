@@ -34,7 +34,9 @@ share one remote layer.
 
 ## Cache modes
 
-From the brief, every layer can be configured with a cache mode:
+Each layer carries its own cache policy, and `kagami prune` enforces it (chakrit,
+2026-11-29: "we configure the cache policy at the layer level and the prune just respect
+that"). From the brief, every layer can be configured with a cache mode:
 
 | Mode    | Behavior                         |
 | ------- | -------------------------------- |

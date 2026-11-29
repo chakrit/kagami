@@ -132,7 +132,8 @@ The variables per tool are in [`ecosystems.md`](ecosystems.md).
 chakrit, 2026-11-29: "We need a `kagami prune` command also. so ops could run these on a
 schedule to prune stale stuff."
 
-Open: what counts as stale (unused for a given age, over a size cap per layer, metadata
-past its freshness limit), and whether `prune` works on every layer or one at a time.
+`kagami prune` applies each layer's own cache policy and has no policy of its own
+(chakrit, 2026-11-29: "we configure the cache policy at the layer level and the prune
+just respect that"). Policies are in [`caching.md`](caching.md).
 
 More commands may follow; the brief leaves room ("whatever else").
