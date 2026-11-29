@@ -81,8 +81,17 @@ not broken):
 
 - A tool that calls the real binary by an absolute path it did not get from kagami.
 - A tool that resets the environment or `PATH`: `sudo`, `env -i`, some dev shells.
+- `sudo`, `env -i` and similar resets (proposed: accepted as gaps, since they drop the
+  environment on purpose and the call still works uncached).
 - Containers (`docker build`, `docker run`): they inherit neither, and `127.0.0.1` inside
-  a container is not the host.
+  a container is not the host. Kagami does not reach into containers from outside
+  (chakrit, 2026-11-29: "no, no docker support from outside. the assumption, if user
+  want to use in docker, is to ask them to place kagami inside docker themselves. I
+  believe this is only one or two commands tops: mounting kagami config, then running a
+  downloaded kagami relaes or something"). Inside the container, `kagami start` and
+  `kagami run` work as anywhere else. The static Linux (musl) release binaries in
+  [`rust.md`](rust.md) serve this; a disk layer keeps its cache across builds only when
+  its directory is mounted too, or the config uses a remote layer such as R2.
 
 The shim also sets any variable a tool uses to pass its own path to children, pointing
 it at the shim (chakrit, 2026-11-29: "set CARGO inside the shim"). For cargo this is
