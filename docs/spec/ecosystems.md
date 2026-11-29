@@ -15,7 +15,7 @@ check each against the tool's current docs before implementing it.
 | npm       | registry JSON (packuments) and tarballs                           | `npm_config_registry` (npm, pnpm); `YARN_NPM_REGISTRY_SERVER` (Yarn Berry) | `dist.tarball` in packuments |
 | Python    | PEP 503 simple HTML and PEP 691 JSON; files served from a second host | `PIP_INDEX_URL`; `UV_DEFAULT_INDEX` (uv)                   | file links in index pages              |
 | Ruby      | compact index (`/versions`, `/info/<gem>`) and `/gems/*.gem`       | Bundler mirror setting (`BUNDLE_MIRROR__…`)                  | none expected                          |
-| Rust      | sparse index and crate downloads                                  | cargo source replacement; may need a config file written by `kagami inject` rather than plain env | `dl` in the index `config.json` |
+| Rust      | sparse index and crate downloads                                  | cargo source replacement; not settable by env (cargo docs: every `source.*` key is "Environment: not supported"), so a config file via `kagami inject` or the `kagami run` PATH shim's `--config` | `dl` in the index `config.json` |
 
 Open: whether each tool accepts plain `http://127.0.0.1` without extra trust flags (pip
 and cargo especially). This decides whether `kagami run` stays zero-config.

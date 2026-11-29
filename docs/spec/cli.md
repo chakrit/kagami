@@ -57,14 +57,38 @@ From the brief: kagami "must allow very easy to use local env injection".
 whatever config is needed"). Cargo is the first such case: its registry replacement may
 need a config file ([`ecosystems.md`](ecosystems.md)).
 
-`kagami run` injects only for the length of the command (chakrit, 2026-11-29: "for
-kagami run it does a temporary inject and then restore").
+### How `kagami run` injects
 
-Open: how restore survives interruption. A `kagami run` that is killed (a CI timeout,
-`kill -9`) cannot restore in-process, and two runs at once could restore over each
-other. Candidates: a backup of each original file plus a record of the inject that the
-next kagami command finds and undoes, or injecting only where the tool reads a
-per-invocation path (an env var naming a config file) so nothing needs restoring.
+`kagami run` injects only for the length of the command (chakrit, 2026-11-29: "for
+kagami run it does a temporary inject and then restore"). It does this without touching
+the user's files, so there is nothing to restore: a killed run cannot leave a tool
+pointed at a dead server, and parallel runs cannot overwrite each other.
+
+- Tools configurable by environment get variables on the child process.
+- Tools that are not get a **PATH shim** (chakrit, 2026-11-29: "path shim seems good"):
+  a directory prepended to `PATH` holding a wrapper named after the tool, which calls
+  the real tool with kagami's settings. Cargo is the first case: its registry
+  replacement cannot be set by environment, only by a config file or
+  `cargo --config <file>`, so the shim adds `--config` with a temp file in kagami's run
+  directory.
+- `kagami inject` on its own is the persistent form, for users who want the settings to
+  stick.
+
+Nested calls inherit both, since child processes inherit environment and `PATH`: a
+package script such as `"dev": "pnpm ci && pnpm serve"` reaches kagami at every level.
+Known gaps, where a nested call bypasses kagami and fetches upstream directly (slower,
+not broken):
+
+- A tool that calls the real binary by absolute path. Cargo sets `CARGO` to its own
+  binary for build scripts and `cargo run`, and tools such as xtask call that path.
+- A tool that resets the environment or `PATH`: `sudo`, `env -i`, some dev shells.
+- Containers (`docker build`, `docker run`): they inherit neither, and `127.0.0.1` inside
+  a container is not the host.
+
+Shim requirements (intended): find the real tool by searching `PATH` with the shim's own
+directory removed, so it never calls itself; add kagami's settings once even when nested
+shims stack; and work on Windows (a candidate is the `kagami` binary itself acting as
+the shim when invoked under the tool's name).
 
 The variables per tool are in [`ecosystems.md`](ecosystems.md).
 
