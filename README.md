@@ -24,6 +24,7 @@ Other commands:
 | --------------- | ------------------------------------------------------------ |
 | `kagami serve`  | run the cache in the foreground                              |
 | `kagami env`    | print the environment variables that point tools at the cache |
+| `kagami inject` | write the config files a tool needs, such as cargo's          |
 | `kagami init`   | create a `kagami.toml`                                       |
 | `kagami layers` | show the effective cache layers                              |
 
@@ -31,8 +32,8 @@ Other commands:
 
 - **Ecosystems,** in build order: Rust (cargo), npm, Python, Go, Ruby, Java, then
   other popular ones.
-- **Cache layers,** tried in order: memory, local disk, S3-compatible storage (S3, R2),
-  and possibly databases. A miss in every layer is fetched from the public registry or a
+- **Cache layers,** tried in order: memory, local disk, Cloudflare R2 and other
+  S3-compatible storage, and possibly databases. A miss in every layer is fetched from the public registry or a
   mirror you configure.
 - **One TOML file,** with `$VAR` substitution so secrets stay in the environment:
 

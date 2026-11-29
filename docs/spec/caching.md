@@ -60,4 +60,13 @@ From the brief, with notes from the analysis:
 Rsync fits as a way to seed or sync a local layer rather than as a layer kind. Other
 kinds may follow ("Whatever else that make sense").
 
-Open: which layers ship first. The CI goal needs only local disk plus source.
+## Build order
+
+Layers are built in this order (chakrit, 2026-11-29):
+
+1. In-memory: "in-memory (maybe not fully in-memory but a mmap thing?)"
+2. Disk
+3. R2
+4. "the rest"
+
+Open: whether the memory layer is a plain in-process cache or a memory-mapped file.

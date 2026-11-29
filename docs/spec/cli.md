@@ -50,11 +50,12 @@ From the brief: kagami "must allow very easy to use local env injection".
 | ----------------------- | ------------------------------------------------------------------ |
 | `kagami env`            | Print the environment variables that point each tool at the server. |
 | `kagami run <command…>` | Run the command with those variables set, for example `kagami run pnpm install`. |
-| `kagami inject`         | Inject the settings into the environment.                          |
+| `kagami inject`         | Write the tool config files a tool needs to use kagami.            |
 
-Open: whether `kagami inject` writes tool config files (`.npmrc`, `pip.conf`, cargo
-config) or only edits environment. Writing files changes a user's machine beyond the run;
-env-only is simpler and leaves nothing behind.
+`kagami inject` covers tools that environment variables cannot fully configure (chakrit,
+2026-11-29: "i think kagami inject is supposed to do that: inject cargo config or
+whatever config is needed"). Cargo is the first such case: its registry replacement may
+need a config file ([`ecosystems.md`](ecosystems.md)).
 
 The variables per tool are in [`ecosystems.md`](ecosystems.md).
 
