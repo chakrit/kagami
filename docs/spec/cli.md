@@ -79,11 +79,17 @@ package script such as `"dev": "pnpm ci && pnpm serve"` reaches kagami at every 
 Known gaps, where a nested call bypasses kagami and fetches upstream directly (slower,
 not broken):
 
-- A tool that calls the real binary by absolute path. Cargo sets `CARGO` to its own
-  binary for build scripts and `cargo run`, and tools such as xtask call that path.
+- A tool that calls the real binary by an absolute path it did not get from kagami.
 - A tool that resets the environment or `PATH`: `sudo`, `env -i`, some dev shells.
 - Containers (`docker build`, `docker run`): they inherit neither, and `127.0.0.1` inside
   a container is not the host.
+
+The shim also sets any variable a tool uses to pass its own path to children, pointing
+it at the shim (chakrit, 2026-11-29: "set CARGO inside the shim"). For cargo this is
+`CARGO`: the cargo docs say that if `CARGO` is set, "Cargo will forward this value
+instead of setting it to its own auto-detected path when it builds crates and when it
+executes build scripts and external subcommands". So build scripts, `cargo run` and
+`cargo test` binaries, and xtask-style tools that call `$CARGO` all go through the shim.
 
 Shim requirements (intended): find the real tool by searching `PATH` with the shim's own
 directory removed, so it never calls itself; add kagami's settings once even when nested
