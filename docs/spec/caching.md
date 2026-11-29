@@ -102,3 +102,10 @@ The memory layer is its own layer kind, used wherever a config lists it (chakrit
 2026-11-29: "yes use memory layer"). How it is implemented is a separate decision, made
 for performance: "how memory layer is written, it can still use mmap if that's the
 optimal way". The implementation is picked by measurement when the layer is built.
+
+The same holds for every layer: which layers a config lists is the user's choice, and
+each layer's implementation may use whatever internal caching suits its backend,
+independent of the configured policy (chakrit, 2026-11-29: "layers may have their own
+internal cache machinery that make sense, for example r2 we probably enable some basic
+http caching and such (because that's already the way http works, regardless of how we
+configure anything"). No config setting exposes this machinery.
