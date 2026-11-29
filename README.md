@@ -32,7 +32,7 @@ Other commands:
 ## Planned features
 
 - **Ecosystems,** in build order: Rust (cargo), npm, Python, Go, Ruby, Java, then
-  other popular ones.
+  other popular ones. Container registries (Docker Hub and other OCI registries) too.
 - **Cache layers,** tried in order: memory, local disk, Cloudflare R2 and other
   S3-compatible storage, and possibly databases. A miss in every layer is fetched from the public registry or a
   mirror you configure.

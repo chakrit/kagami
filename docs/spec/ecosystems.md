@@ -33,3 +33,17 @@ Ecosystems are built in this order (chakrit, 2026-11-29):
 7. "everything else"
 
 Java has no protocol notes yet; they are added here before it is built.
+
+## Container registries
+
+Kagami also caches container registries (chakrit, 2026-11-29: "docker support we still
+should support docker registry caches tho, but not the `kagami run` use case."). Its
+place in the build order is not set yet.
+
+- Protocol: the OCI distribution API (`/v2/…` manifests and blobs). Blobs are addressed
+  by digest, which fits the content-addressed artifact store ([`caching.md`](caching.md));
+  manifests fetched by tag are metadata and need the freshness rule.
+- Pointing the tool at kagami is the operator's job in the container daemon's own
+  config (Docker's `registry-mirrors`, containerd's registry hosts config), not
+  `kagami run` or `kagami inject`. Docker's `registry-mirrors` applies only to Docker
+  Hub *(unverified)*.

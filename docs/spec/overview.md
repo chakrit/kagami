@@ -30,7 +30,10 @@ the way back.
 
 ## Non-goals
 
-- Hosting container images or acting as a general repository manager.
+- Hosting or publishing your own packages or images, or acting as a general repository
+  manager. Caching upstream container registries is in scope
+  ([`ecosystems.md`](ecosystems.md)).
+- Reaching into containers from outside ([`cli.md`](cli.md)).
 
 ## Prior art
 
