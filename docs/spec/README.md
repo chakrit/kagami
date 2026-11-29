@@ -63,7 +63,7 @@ already has a row.
 | --------------- | ------------------------------------------------------------------------- | ------ |
 | `overview.md`   | what kagami is, goals, non-goals, prior art                               | draft  |
 | `cli.md`        | commands, server lifecycle, run file, `kagami run` injection              | draft  |
-| `config.md`     | `kagami.toml`, defaults, env substitution, upstreams                      | draft  |
+| `config.md`     | `kagami.toml` search order, defaults, env substitution, upstreams         | draft  |
 | `caching.md`    | layer chain, cache classes, content addressing, cache policy, layer kinds | draft  |
 | `ecosystems.md` | per-registry protocol, tool variables, URL rewriting                      | draft  |
 | `rust.md`       | Rust toolchain, crates, layout, tests, builds                             | draft  |

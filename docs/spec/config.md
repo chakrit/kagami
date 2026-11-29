@@ -5,6 +5,18 @@ Status: draft
 Kagami reads a local TOML file, `kagami.toml`, created by `kagami init`
 ([`cli.md`](cli.md)).
 
+## Finding the config
+
+Every command uses the first of these that exists (chakrit, 2026-11-29: "that list is
+fine"):
+
+1. `--config <path>`
+2. `kagami.toml` in the current directory or the nearest parent directory
+3. `$XDG_CONFIG_HOME/kagami/kagami.toml`
+4. the defaults below
+
+`kagami init` writes `kagami.toml` to the current directory.
+
 ## Defaults
 
 With no config file, kagami runs with a disk cache in front of the public registries
@@ -48,7 +60,8 @@ urls = []
 - `[layers.<name>.cache]` sets the layer's cache policy ([`caching.md`](caching.md),
   "Policy block").
 - Values of the form `$VAR` are replaced from the environment, so secrets stay out of the
-  file.
+  file. Intended: a `$VAR` value is replaced whole, and an unset variable fails config
+  loading.
 - `[sources.<ecosystem>]` and `[mirrors.<name>]` choose where a miss is fetched from.
 
 ## Upstreams
@@ -66,6 +79,16 @@ mirror list - support cases where operator ran their own mirror").
 `[sources.<ecosystem>] mirrors` is that ecosystem's custom list; a `[mirrors.<name>]`
 entry defines one mirror, third-party or operator-run. Terms are in
 [`overview.md`](overview.md), "Terms".
+
+With mirrors listed, the `source` layer tries them in the listed order and moves to the
+next one on a 404 or an error. The public registry is used only when the list names it,
+under the built-in name `public` (chakrit, 2026-11-29: "1)", choosing this over adding
+the public registry last with a `fallback = false` opt-out):
+
+```toml
+[sources.npm]
+mirrors = ["my-npm", "public"] # leave out "public" to use only my-npm
+```
 
 Credentials for upstreams that need them live here, as `$VAR` references; the kagami
 server itself takes none ([`server.md`](server.md)).

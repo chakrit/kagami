@@ -6,7 +6,11 @@ From the brief: npm, Python, Ruby, Go, Rust, "Whatever else that's popular".
 
 For each ecosystem kagami serves the registry's own protocol, rewrites download URLs in
 indexes to point back at itself, and tells `kagami env` which variables point the tools
-at it. The tool settings were checked on 2026-11-29 against each tool's docs, or its
+at it. Intended: one port serves every ecosystem, each under its own path prefix (such
+as `/cargo/`), named when the ecosystem is built; kagami answers a tool's conditional
+requests (`If-None-Match`, `If-Modified-Since`) with 304 when the index is unchanged.
+
+The tool settings were checked on 2026-11-29 against each tool's docs, or its
 source where the docs are silent (marked "source"). The protocol notes come from memory
 and are **unverified**: check them against the registry's docs before implementing.
 
@@ -40,6 +44,11 @@ Plain `http://127.0.0.1` decides whether `kagami run` stays zero-config:
 | Go                 | accepted: "`GOPROXY` URLs may have the schemes `https`, `http`, or `file`"                  |
 | Yarn Berry         | rejected unless the host is listed in `unsafeHttpWhitelist`, which has no loopback default  |
 | npm, pnpm, Bundler | not yet checked                                                                             |
+
+Lockfiles, not yet checked: from memory, npm's `package-lock.json` (`resolved`) and
+uv's `uv.lock` record registry URLs, so kagami's loopback URLs could land in committed
+lockfiles. Check before building npm and Python. `Cargo.lock` records the crates.io
+source under source replacement, so cargo is unaffected.
 
 ## Build order
 

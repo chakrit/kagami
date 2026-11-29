@@ -35,9 +35,13 @@ kagami run pnpm install
 
 The run file is how the CLI detects a running server. Proposed shape, not yet agreed:
 
-- One run file per config, keyed by the config file's path, or a fixed key for the
-  defaults, so servers for different configs can run side by side and each command
-  finds its own.
+- One run file per config, keyed by the path the config search finds
+  ([`config.md`](config.md), "Finding the config"), or a fixed key for the defaults, so
+  servers for different configs can run side by side and each command finds its own.
+- Port: the same for a given config on every run, not picked at random. Unverified,
+  from memory: cargo names its local download cache directory after the registry URL,
+  so a new port each run would start a new `~/.cargo/registry` directory each run.
+  Check before building `serve`.
 - Location: under the runtime directory (`$XDG_RUNTIME_DIR/kagami/`), falling back to
   the cache directory where no runtime directory exists (macOS).
 - Contents: the server's address and port, its process ID, the config file it loaded,

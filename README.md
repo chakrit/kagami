@@ -36,8 +36,9 @@ Other commands:
 - **Ecosystems,** in build order: Rust (cargo), npm, Python, Go, Ruby, Java, then
   other popular ones. Container registries (Docker Hub and other OCI registries) too.
 - **Cache layers,** tried in order: memory, local disk, Cloudflare R2 and other
-  S3-compatible storage, and possibly databases. A miss in every layer is fetched from
-  the public registry or a mirror you configure.
+  S3-compatible storage, and possibly databases. Each layer stays within a hard size
+  limit (5GB on local disk by default). A miss in every layer is fetched from the public
+  registry or the mirrors you list, in order.
 - **One TOML file,** with `$VAR` substitution so secrets stay in the environment:
 
   ```toml

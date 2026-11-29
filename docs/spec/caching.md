@@ -48,11 +48,16 @@ the file behind an artifact URL stays the same: some registries allow re-publish
 
 chakrit, 2026-11-29, accepting this design: "yep".
 
+Intended: a layer stores an artifact only after its bytes match the index's hash, so a
+cut-off download never enters a layer, and concurrent requests for one artifact in a
+server process share a single upstream fetch.
+
 ## Cache modes
 
 Each layer carries its own cache policy, and `kagami prune` enforces it (chakrit,
 2026-11-29: "we configure the cache policy at the layer level and the prune just respect
-that"). From the brief, every layer can be configured with a cache mode:
+that"); each layer also holds its `max_size` as it writes ("Size limit" below). From
+the brief, every layer can be configured with a cache mode:
 
 | Mode | Behavior                                                  |
 | ---- | --------------------------------------------------------- |
@@ -80,15 +85,59 @@ max_size = "20GB"   # lru: evict down to this size
 max_age = "30d"     # optional: drop artifacts unused this long
 ```
 
-Defaults for a layer with no `cache` table (chakrit, 2026-11-29):
+Defaults for a layer with no `cache` table are `mode = "lru"` and no `max_age`
+(chakrit, 2026-11-29: "defaults use mode lru" and "age unset"), with a `max_size` per
+layer kind (chakrit, 2026-11-29: "actually can we have sepasrate defaults for all
+layers?" and "probably don't make sense to cap something lkie r2 to 5gb", then "ok." to
+these values):
 
-- `mode = "lru"`: "defaults use mode lru".
-- `max_size = "5GB"` and no `max_age`: "size/age i think just give default size of 10gb
-  and age unset.", then "reduce that default size to 5GB plz".
+| Kind                      | Default `max_size` |
+| ------------------------- | ------------------ |
+| Memory                    | 512MB              |
+| Local                     | 5GB                |
+| S3-compat, PostgreSQL, D1 | none               |
+
+The 5GB for local layers is chakrit's earlier figure ("reduce that default size to 5GB
+plz"). A layer with no `max_size` grows until `kagami prune` ages entries out by
+`max_age`.
 
 No per-ecosystem settings (chakrit, 2026-11-29: "do we want per-ecosystem tho i feel
 like that's a bit much"). Adding an optional per-ecosystem table later would not break
 existing configs.
+
+### Size limit
+
+`max_size` is a hard limit. chakrit, 2026-11-29: "we treat the max size as hard limit
+and write code such that it's impossible to go over that limit by construction or by
+order of the run i.e. we size first, make space, then download etc." Each layer enforces
+its own limit as it writes, not only at `kagami prune` ("each layer").
+
+The order for each write:
+
+1. Take the artifact's size from the upstream response's `Content-Length` before any
+   body is written.
+2. Reserve that space in the layer, evicting least recently used entries first to make
+   room.
+3. Download into the reserved space. Without a `Content-Length`, reserve chunk by
+   chunk; when a reservation cannot grow, drop the layer's copy and keep streaming to
+   the tool.
+
+An artifact larger than `max_size` is passed through and not stored.
+
+Reservations use git-style locks (chakrit, 2026-11-29: "for locks can we do something
+like what git does with its locks?", then "good"):
+
+- A local layer changes its usage record only under `usage.lock`, created exclusively,
+  written, then renamed over the record, so every process sharing the directory sees
+  one consistent total.
+- Artifacts are written to a temp file and renamed into their content-hash path when
+  complete.
+- A lock records its holder's process ID and start time; a process breaks a lock whose
+  holder is gone.
+- A remote layer such as R2 uses a lock object created with a conditional write
+  (`If-None-Match: *`) and an expiry. Whether R2 supports conditional writes is
+  unverified; check before building it. Until then, a `max_size` set on a shared remote
+  layer is enforced by `kagami prune`.
 
 ## Layer kinds
 
