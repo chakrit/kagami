@@ -47,14 +47,13 @@ urls = []
   file.
 - `[sources.<ecosystem>]` and `[mirrors.<name>]` choose where a miss is fetched from.
 
-## Open: upstreams
+## Upstreams
 
-The brief has three overlapping ways to say where packages come from: the `source` meta
-layer, `[sources.<ecosystem>] mirrors`, and `[mirrors.<name>]`. The analysis proposed one
-split instead:
+The brief's shape stands: the `source` layer is an explicit entry in `layers`, with
+`[sources.<ecosystem>]` and `[mirrors.<name>]` choosing what it fetches from. chakrit,
+2026-11-29, choosing this over a split into cache layers and separate upstreams:
+"`source` have to be explicit because we might want cases where people don't want
+anything else but their source/mirror to be userd".
 
-- `layers`: caches only, tried in order.
-- per-ecosystem upstreams: where a miss is fetched from; the public registry by default,
-  or a list of mirrors tried in order.
-
-Not yet decided.
+Credentials for upstreams and mirrors live here, as `$VAR` references; the kagami server
+itself takes none ([`server.md`](server.md)).

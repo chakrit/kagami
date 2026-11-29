@@ -20,6 +20,13 @@ Open (unverified): which tools use h2c over plain HTTP. From memory most default
 HTTP/1.1 there (curl in cargo, Node in npm, urllib3 in pip), so most HTTP/2 traffic to
 kagami would come with TLS.
 
+## Authentication
+
+None on the kagami server. chakrit, 2026-11-29: "for kagami server we probably don't
+want any authenticaiton. trust-based all the way, (except for where tis' needed like on
+mirros/upstreams etc.)". Credentials exist only toward upstreams and mirrors that need
+them ([`config.md`](config.md)).
+
 ## Toward upstreams
 
 Upstream requests use HTTP/2 wherever the registry offers it, multiplexing many small
