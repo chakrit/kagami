@@ -79,7 +79,8 @@ metadata_ttl = "5m" # how long metadata is served before revalidating
 
 Defaults for a layer with no `cache` table (chakrit, 2026-11-29: "defaults use mode lru"
 and "size/age i think just give default size of 10gb and age unset."): `mode = "lru"`,
-`max_size = "10GB"`, no `max_age`. Proposed: `metadata_ttl = "5m"`.
+`max_size = "5GB"` (chakrit, 2026-11-29: "reduce that default size to 5GB plz"), no
+`max_age`. Proposed: `metadata_ttl = "5m"`.
 
 No per-ecosystem settings (chakrit, 2026-11-29: "do we want per-ecosystem tho i feel
 like that's a bit much"). Adding an optional per-ecosystem table later would not break
