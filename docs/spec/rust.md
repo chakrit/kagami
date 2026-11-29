@@ -52,6 +52,9 @@ before it enters `Cargo.toml`:
 - One `thiserror` enum per module; the command layer's error maps every failure to an
   exit class, with no catch-all variant (ace `docs/spec/exit-codes.md`: Usage 1,
   Unavailable 2, Operational 3, Cancelled 130).
+- Files and paths follow XDG first, then Unix convention where it makes sense (chakrit,
+  2026-11-29: "for files and path and such prefer xdg and then unix convention where
+  make sense ok?").
 - Paths (`XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, `XDG_RUNTIME_DIR`, with empty meaning
   unset; Windows equivalents) are resolved once in `main` and passed down. Nothing reads
   ambient paths later. ace hand-rolls this instead of the archived `dirs` crate.
