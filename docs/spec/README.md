@@ -59,15 +59,15 @@ Keep one row per spec file. Update this table in the same change when adding, re
 retiring a file. Read it before adding a spec; amend the existing file when its subject
 already has a row.
 
-| File            | Covers                                                    | Status |
-|-----------------|-----------------------------------------------------------|--------|
-| `overview.md`   | what kagami is, goals, non-goals, prior art               | draft  |
-| `cli.md`        | commands, server lifecycle, run file, env injection       | draft  |
-| `config.md`     | `kagami.toml`, defaults, env substitution, upstreams      | draft  |
-| `caching.md`    | layer chain, cache classes, content addressing, kinds     | draft  |
-| `ecosystems.md` | per-registry protocol, tool variables, URL rewriting      | draft  |
-| `rust.md`       | Rust toolchain, crates, layout, tests, builds             | draft  |
-| `server.md`     | HTTP versions and TLS toward tools and upstreams          | draft  |
+| File            | Covers                                                | Status |
+| --------------- | ----------------------------------------------------- | ------ |
+| `overview.md`   | what kagami is, goals, non-goals, prior art           | draft  |
+| `cli.md`        | commands, server lifecycle, run file, env injection   | draft  |
+| `config.md`     | `kagami.toml`, defaults, env substitution, upstreams  | draft  |
+| `caching.md`    | layer chain, cache classes, content addressing, kinds | draft  |
+| `ecosystems.md` | per-registry protocol, tool variables, URL rewriting  | draft  |
+| `rust.md`       | Rust toolchain, crates, layout, tests, builds         | draft  |
+| `server.md`     | HTTP versions and TLS toward tools and upstreams      | draft  |
 
 ## Format
 

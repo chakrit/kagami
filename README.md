@@ -20,24 +20,24 @@ kagami run pnpm install   # run any command with the cache in front of the regis
 
 Other commands:
 
-| Command         | What it does                                                 |
-| --------------- | ------------------------------------------------------------ |
+| Command         | What it does                                                              |
+| --------------- | ------------------------------------------------------------------------- |
 | `kagami serve`  | run the cache in the foreground (`--listen` to share it beyond localhost) |
-| `kagami stop`   | stop the background cache                                    |
-| `kagami status` | list running caches, their addresses and sizes               |
-| `kagami env`    | print the environment variables that point tools at the cache |
-| `kagami inject` | write the config files a tool needs, such as cargo's          |
-| `kagami init`   | create a `kagami.toml`                                       |
-| `kagami layers` | show the effective cache layers                              |
-| `kagami prune`  | remove stale cache entries; safe to run on a schedule        |
+| `kagami stop`   | stop the background cache                                                 |
+| `kagami status` | list running caches, their addresses and sizes                            |
+| `kagami env`    | print the environment variables that point tools at the cache             |
+| `kagami inject` | write the config files a tool needs, such as cargo's                      |
+| `kagami init`   | create a `kagami.toml`                                                    |
+| `kagami layers` | show the effective cache layers                                           |
+| `kagami prune`  | remove stale cache entries; safe to run on a schedule                     |
 
 ## Planned features
 
 - **Ecosystems,** in build order: Rust (cargo), npm, Python, Go, Ruby, Java, then
   other popular ones. Container registries (Docker Hub and other OCI registries) too.
 - **Cache layers,** tried in order: memory, local disk, Cloudflare R2 and other
-  S3-compatible storage, and possibly databases. A miss in every layer is fetched from the public registry or a
-  mirror you configure.
+  S3-compatible storage, and possibly databases. A miss in every layer is fetched from
+  the public registry or a mirror you configure.
 - **One TOML file,** with `$VAR` substitution so secrets stay in the environment:
 
   ```toml

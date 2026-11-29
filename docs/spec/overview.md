@@ -15,6 +15,23 @@ registry's protocol, plus a CLI that starts the proxy and points package manager
 A request that misses every cache layer is fetched from upstream, served, and stored on
 the way back.
 
+## Terms
+
+The spec uses these words in one sense each (chakrit, 2026-11-29, asking for "index"
+over "metadata" and for "package" never to mean a whole ecosystem: "that's also
+confusing").
+
+| Term     | Means                                                                  |
+| -------- | ---------------------------------------------------------------------- |
+| registry | one ecosystem's package server: crates.io, npm, PyPI, or a mirror      |
+| package  | one named package in a registry: `serde`, `react`, `ace`               |
+| index    | a package's versions, tags and file hashes, as the registry lists them |
+| artifact | one downloadable file of one version: a `.crate`, tarball, wheel       |
+| layer    | one cache store in the lookup chain: memory, disk, R2, `source`        |
+
+Examples of an index: an npm packument, a cargo index file, a PyPI project page, Go's
+`@v/list`.
+
 ## Goals
 
 - **Painless CI.** chakrit, 2026-11-29: "i want the ci integration story to be as

@@ -13,36 +13,36 @@ layers above it. Layer order is set in [`config.md`](config.md).
 
 Every registry serves two kinds of response, and they need different rules:
 
-| Class     | Examples                                                                         | Changes?             | Rule                                     |
-| --------- | -------------------------------------------------------------------------------- | -------------------- | ---------------------------------------- |
-| Artifacts | npm tarballs, wheels, sdists, `.gem`, `.crate`, Go module `.zip`                 | never under one hash | keep, or evict per the cache mode        |
-| Metadata  | npm packuments, PyPI index, compact index, cargo sparse index, Go `@v/list`      | yes                  | fetched once per server process          |
+| Class     | Examples                                                            | Changes?             | Rule                              |
+| --------- | ------------------------------------------------------------------- | -------------------- | --------------------------------- |
+| Artifacts | npm tarballs, wheels, sdists, `.gem`, `.crate`, Go module `.zip`    | never under one hash | keep, or evict per the cache mode |
+| Index     | npm packuments, PyPI project pages, cargo index files, Go `@v/list` | yes                  | fetched once per server process   |
 
-Metadata (each package's own list of versions, tags and file hashes) is fetched from
-upstream on its first request in a server process and reused for the rest of that
-process; it is never stored in a persistent layer, and there is no time setting for it
-(chakrit, 2026-11-29: "if metadata_ttl is 0, why have that key at all to start with. i
+A package's index (its versions, tags and file hashes; see [`overview.md`](overview.md),
+"Terms") is fetched from upstream on its first request in a server process and reused
+for the rest of that process; it is never stored in a persistent layer, and there is no
+time setting for it (chakrit, 2026-11-29: "if metadata_ttl is 0, why have that key at all to start with. i
 think just cache on first run process-global-wide"). A new server process sees what
 upstream has published since. The cache modes below govern artifacts.
 
 Artifacts pass through byte for byte: every tool checks hashes (npm `integrity`, pip and
-lockfile hashes, cargo index checksums, Go's checksum database). Metadata that embeds
+lockfile hashes, cargo index checksums, Go's checksum database). An index that embeds
 absolute download URLs is rewritten to point back at kagami; see
 [`ecosystems.md`](ecosystems.md).
 
 ## Content addressing
 
-Kagami tells artifacts from metadata by each protocol's URL routes, but it never assumes
+Kagami tells artifacts from indexes by each protocol's URL routes, but it never assumes
 the file behind an artifact URL stays the same: some registries allow re-publishing
 (Maven SNAPSHOTs, moving Docker tags), and self-hosted mirrors may allow overwrites.
 
-- Every artifact is keyed by the content hash its metadata gives (npm `integrity`, PyPI
+- Every artifact is keyed by the content hash its index gives (npm `integrity`, PyPI
   sha256, the cargo index checksum, Go's checksum database, OCI digests, RubyGems
   compact-index checksums), not by its URL. A re-published file has a new hash, which
-  the metadata reports in the next server process; that is a new key and a fresh
+  the index reports in the next server process; that is a new key and a fresh
   download, and the old copy ages out under the layer's policy.
-- An artifact whose metadata carries no hash (such as a Maven SNAPSHOT) is treated as
-  changeable and fetched once per server process, like metadata.
+- An artifact whose index carries no hash (such as a Maven SNAPSHOT) is treated as
+  changeable and fetched once per server process, like an index.
 - Two writers storing the same object cannot conflict, so several CI runners can share
   one remote layer.
 
@@ -54,10 +54,10 @@ Each layer carries its own cache policy, and `kagami prune` enforces it (chakrit
 2026-11-29: "we configure the cache policy at the layer level and the prune just respect
 that"). From the brief, every layer can be configured with a cache mode:
 
-| Mode    | Behavior                         |
-| ------- | -------------------------------- |
-| Full    | cache everything                 |
-| LRU     | bound storage by evicting the least recently used entries |
+| Mode | Behavior                                                  |
+| ---- | --------------------------------------------------------- |
+| Full | cache everything                                          |
+| LRU  | bound storage by evicting the least recently used entries |
 
 MRU is dropped (chakrit, 2026-11-29: "drop mru"). More modes may follow ("whatever
 else?").
@@ -65,7 +65,7 @@ else?").
 ### Policy block
 
 A layer's policy is one `[layers.<name>.cache]` table, with no separate tables for
-artifacts and metadata, no top-level defaults, and no per-ecosystem overrides (chakrit,
+artifacts and indexes, no top-level defaults, and no per-ecosystem overrides (chakrit,
 2026-11-29: "that's too much, don't sepsarate artifacts and metadata, that's too much
 configuration" and "[layers.disk.cache] suffice").
 
@@ -93,15 +93,15 @@ existing configs.
 
 From the brief, with notes from the analysis:
 
-| Kind        | Use                                                                  | Notes                                                                 |
-| ----------- | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Memory      | small LRU, e.g. one build where several images fetch the same things | per process                                                       |
-| Local       | disk                                                                 | the default layer; also covers NFS and other mounted network storage |
-| S3-compat   | store mirrors on S3 or R2                                            |                                                                       |
-| PostgreSQL  | cache binaries in a database                                         | large blobs in Postgres are slow and bloat backups; better as the index |
-| D1          | cache binaries in D1                                                 | D1 has a small per-row size limit and is reached over Cloudflare's API; better as the index |
-| Source      | the package manager's upstream                                       | a meta layer, the end of the chain                                    |
-| Mirror      | custom mirror settings                                               | an alternative upstream                                               |
+| Kind       | Use                                                                  | Notes                                                 |
+| ---------- | -------------------------------------------------------------------- | ----------------------------------------------------- |
+| Memory     | small LRU, e.g. one build where several images fetch the same things | per process                                           |
+| Local      | disk                                                                 | the default layer; also NFS and other mounted storage |
+| S3-compat  | store mirrors on S3 or R2                                            |                                                       |
+| PostgreSQL | cache binaries in a database                                         | slow for large blobs; better for key-to-hash lookups  |
+| D1         | cache binaries in D1                                                 | small row limit, API access only; better for lookups  |
+| Source     | the package manager's upstream                                       | a meta layer, the end of the chain                    |
+| Mirror     | custom mirror settings                                               | an alternative upstream                               |
 
 Rsync fits as a way to seed or sync a local layer rather than as a layer kind. Other
 kinds may follow ("Whatever else that make sense").

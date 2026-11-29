@@ -11,10 +11,10 @@ chakrit, 2026-11-29: "perhaps create `kagami serve` perhaps it writes a simple r
 and the cli just detect that. howabout also a `kagami start` where it start s in the
 background for you."
 
-| Command        | Behavior                                                                  |
-| -------------- | ------------------------------------------------------------------------- |
+| Command        | Behavior                                                                         |
+| -------------- | -------------------------------------------------------------------------------- |
 | `kagami serve` | Run the proxy in the foreground. Write the run file on start, remove it on exit. |
-| `kagami start` | Start `kagami serve` in the background, wait until it answers, then return. |
+| `kagami start` | Start `kagami serve` in the background, wait until it answers, then return.      |
 
 The minimal CI flow is two commands, with no config file (chakrit, 2026-11-29: "as
 little as `kagami start` and `kagami run pnpm install` should be enough to get going
@@ -51,20 +51,20 @@ storage, which must therefore tolerate concurrent writers.
 `kagami stop` and `kagami status` pair with `start` (chakrit, 2026-11-29: "A)", choosing
 both):
 
-| Command         | Behavior                                                                  |
-| --------------- | ------------------------------------------------------------------------- |
-| `kagami stop`   | Stop the server for the current config.                                   |
+| Command         | Behavior                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `kagami stop`   | Stop the server for the current config.                                                    |
 | `kagami status` | List running servers with their config, address, and cache sizes, read from the run files. |
 
 ## Environment commands
 
 From the brief: kagami "must allow very easy to use local env injection".
 
-| Command                 | Behavior                                                           |
-| ----------------------- | ------------------------------------------------------------------ |
-| `kagami env`            | Print the environment variables that point each tool at the server. |
+| Command                 | Behavior                                                                                                               |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `kagami env`            | Print the environment variables that point each tool at the server.                                                    |
 | `kagami run <command…>` | Run the command with those variables set and the config injected, then restore, for example `kagami run pnpm install`. |
-| `kagami inject`         | Write the tool config files a tool needs to use kagami.            |
+| `kagami inject`         | Write the tool config files a tool needs to use kagami.                                                                |
 
 `kagami inject` covers tools that environment variables cannot fully configure (chakrit,
 2026-11-29: "i think kagami inject is supposed to do that: inject cargo config or
@@ -123,10 +123,10 @@ The variables per tool are in [`ecosystems.md`](ecosystems.md).
 
 ## Config commands
 
-| Command         | Behavior                                         |
-| --------------- | ------------------------------------------------ |
-| `kagami init`   | Create the initial `kagami.toml`.                |
-| `kagami layers` | Print the effective layer configuration.         |
+| Command         | Behavior                                                  |
+| --------------- | --------------------------------------------------------- |
+| `kagami init`   | Create the initial `kagami.toml`.                         |
+| `kagami layers` | Print the effective layer configuration.                  |
 | `kagami prune`  | Remove stale cache entries, for ops to run on a schedule. |
 
 chakrit, 2026-11-29: "We need a `kagami prune` command also. so ops could run these on a

@@ -23,25 +23,25 @@ each rule below follows `github.com/ace-rs/ace` (its `Cargo.toml`, `AGENTS.md` a
 
 ## Crates
 
-| Need                      | Crate                                                         |
-| ------------------------- | ------------------------------------------------------------- |
-| Argument parsing          | `clap` (derive); help text in doc comments, matching behavior |
-| Output, progress, prompts | `console`, `indicatif`, `inquire`; default features trimmed   |
-| Errors                    | `thiserror`; no `anyhow`                                      |
-| Config                    | `serde` with `toml`; `toml_edit` for comment-preserving edits (`kagami init` and later writers) |
+| Need                      | Crate                                                                                                       |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Argument parsing          | `clap` (derive); help text in doc comments, matching behavior                                               |
+| Output, progress, prompts | `console`, `indicatif`, `inquire`; default features trimmed                                                 |
+| Errors                    | `thiserror`; no `anyhow`                                                                                    |
+| Config                    | `serde` with `toml`; `toml_edit` for comment-preserving edits (`kagami init` and later writers)             |
 | HTTP client               | rustls only, never OpenSSL or `aws-lc-rs`; reqwest uses the `ring` provider (`code` · rustls-ring-provider) |
-| Tests                     | `tempfile`, `assert_cmd`, `predicates`                        |
+| Tests                     | `tempfile`, `assert_cmd`, `predicates`                                                                      |
 
 **Async**, unlike ace, because kagami needs HTTP/2 ([`server.md`](server.md)), and
 Rust's HTTP/2 implementation runs on tokio. Proposed crates, each still needing approval
 before it enters `Cargo.toml`:
 
-| Need                 | Crate                                                                   |
-| -------------------- | ----------------------------------------------------------------------- |
+| Need                 | Crate                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Runtime              | `tokio`, built through its runtime builder rather than the `#[tokio::main]` macro (`code` · few-dependencies) |
-| Server               | `hyper` with `hyper-util`'s connection builder for HTTP/1.1 and h2c on one port |
-| Optional TLS         | `tokio-rustls` on rustls with `ring`                                    |
-| Upstream HTTP client | `reqwest` with `http2`, `rustls-no-provider` and `ring` (`code` · rustls-ring-provider) |
+| Server               | `hyper` with `hyper-util`'s connection builder for HTTP/1.1 and h2c on one port                               |
+| Optional TLS         | `tokio-rustls` on rustls with `ring`                                                                          |
+| Upstream HTTP client | `reqwest` with `http2`, `rustls-no-provider` and `ring` (`code` · rustls-ring-provider)                       |
 
 ## Code layout
 

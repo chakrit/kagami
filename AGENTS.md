@@ -4,6 +4,19 @@ Kagami is a CLI-first, local-first mirror and cache for public upstream package
 registries (npm, Python, Ruby, Go, Rust and others), with configurable cache layers and
 storage backends. The repo has no code yet.
 
+## Glossary
+
+Use each word in this one sense, in docs, code and conversation (`docs/spec/overview.md`,
+"Terms"):
+
+| Term     | Means                                                                                    |
+| -------- | ---------------------------------------------------------------------------------------- |
+| registry | one ecosystem's package server: crates.io, npm, PyPI, or a mirror                        |
+| package  | one named package in a registry: `serde`, `react`, `ace`                                 |
+| index    | a package's versions, tags and file hashes, as the registry lists them; never "metadata" |
+| artifact | one downloadable file of one version: a `.crate`, tarball, wheel                         |
+| layer    | one cache store in the lookup chain: memory, disk, R2, `source`                          |
+
 ## ACE
 
 This project's AI coding environment is managed by
@@ -30,9 +43,9 @@ and follow it before anything else.
 
 ## Repos
 
-| Folder | What it is                                       | Commands |
-| ------ | ------------------------------------------------ | -------- |
-| `.`    | kagami itself (github.com/chakrit/kagami, `gh`)  | none yet |
+| Folder | What it is                                      | Commands |
+| ------ | ----------------------------------------------- | -------- |
+| `.`    | kagami itself (github.com/chakrit/kagami, `gh`) | none yet |
 
 ## Practices
 
