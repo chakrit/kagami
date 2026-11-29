@@ -66,7 +66,10 @@ and follow it before anything else.
 - `human.md` at the repo root, uncommitted, holds only blockers that need chakrit, kept
   brief: nothing informational, nothing the agent can decide (chakrit, 2026-11-29: "it's
   not a place for informing, it's only for human-needed blockers" and "Don't list stuff
-  in human.md that i didn't need to decide. And keep it brief").
+  in human.md that i didn't need to decide. And keep it brief"). A decision deferred to
+  later is a blocker too: list it now (chakrit, 2026-11-29: "you're just punting it for
+  later. so it'll be come a blocker again later." and "write all these "later" shit
+  into human.md RIGHT NOW plz").
 
 ## Durable artifacts
 
