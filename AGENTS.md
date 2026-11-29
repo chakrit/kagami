@@ -36,8 +36,9 @@ and follow it before anything else.
 
 ## Practices
 
-- Language: Rust. ga42 cannot run Rust builds; ask the org control where a build or
-  test run goes before starting one.
+- Language: Rust. ga42 cannot run Rust builds: run every build and test through Dagu
+  on a `big=yes` worker, following `~/work/control/dagu/guide.md`. Keep the DAGs in
+  `~/.config/dagu/dags/` as `chakrit-kagami-<job>.yaml`, never in this repo.
 - Git: trunk-based on `main`, per the `git-trunk` skill.
 - Docs: none yet. Scaffold with `ace-docs` before the first durable design doc;
   `kagami.md` is the product brief to build the first spec from.
