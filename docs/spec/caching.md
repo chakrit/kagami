@@ -98,4 +98,7 @@ Layers are built in this order (chakrit, 2026-11-29):
 3. R2
 4. "the rest"
 
-Open: whether the memory layer is a plain in-process cache or a memory-mapped file.
+The memory layer is its own layer kind, used wherever a config lists it (chakrit,
+2026-11-29: "yes use memory layer"). How it is implemented is a separate decision, made
+for performance: "how memory layer is written, it can still use mmap if that's the
+optimal way". The implementation is picked by measurement when the layer is built.
