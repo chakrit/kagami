@@ -61,8 +61,12 @@ fails with "Cannot declare ('layers', 'disk') twice"). The list is named `order`
 chakrit picks between it and `[[layers]]` entries with a `name` (asked 2026-11-29).
 
 - `order` lists layer names in lookup order; `[layers.<name>]` configures each one by
-  `kind`. Every defined layer must be listed, a `source` layer comes last, and a file
-  with neither `order` nor layers keeps the default chain with its own upstreams. Kinds are in [`caching.md`](caching.md), "Layer kinds".
+  `kind`. Kinds are in [`caching.md`](caching.md), "Layer kinds". A `source` layer comes
+  last, and an empty `order` keeps the default chain with the file's own upstreams.
+- A layer the file defines but `order` leaves out is unused, kept for later the way code
+  is commented out (chakrit, 2026-11-29: "a layer defined but left out of order is just
+  code that we comment out for use later?", stated as the rule). Nothing in it is
+  substituted or checked; `kagami layers` lists it as unused.
 - `[layers.<name>.cache]` sets the layer's cache policy ([`caching.md`](caching.md),
   "Policy block").
 - Values of the form `$VAR` are replaced from the environment, so secrets stay out of the

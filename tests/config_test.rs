@@ -73,6 +73,34 @@ fn layer_settings_and_variables_are_applied() {
     assert!(stdout.contains("no source layer"));
 }
 
+/// chakrit, 2026-11-29: a layer left out of `order` is kept for later, like code
+/// commented out (`docs/spec/config.md`, "Shape").
+#[test]
+fn layers_left_out_of_order_are_unused_and_not_checked() {
+    let env = TestEnv::new();
+    env.write(
+        "work/kagami.toml",
+        "order = [\"disk\"]\n[layers.disk]\nkind = \"local\"\n[layers.r2]\nkind = \"r2\"\nregion = \"singapore\"\nkey = \"$UNSET_R2_KEY\"\n",
+    );
+
+    let (code, stdout, stderr) = layers(&env);
+
+    assert_eq!(code, 0, "{stderr}");
+    assert!(stdout.contains("unused (not in order): r2"), "{stdout}");
+}
+
+#[test]
+fn an_empty_order_keeps_the_default_chain() {
+    let env = TestEnv::new();
+    env.write("work/kagami.toml", "[layers.spare]\nkind = \"local\"\n");
+
+    let (code, stdout, stderr) = layers(&env);
+
+    assert_eq!(code, 0, "{stderr}");
+    assert!(stdout.contains("disk  local"), "{stdout}");
+    assert!(stdout.contains("unused (not in order): spare"), "{stdout}");
+}
+
 #[test]
 fn invalid_configs_fail_with_a_usage_error_naming_the_problem() {
     let cases = [
@@ -81,7 +109,6 @@ fn invalid_configs_fail_with_a_usage_error_naming_the_problem() {
             "order = [\"source\", \"disk\"]\n[layers.source]\nkind = \"source\"\n[layers.disk]\nkind = \"local\"\n",
             "must come last",
         ),
-        ("[layers.disk]\nkind = \"local\"\n", "`order` is empty"),
         (
             "order = [\"d\"]\n[layers.d]\nkind = \"r2\"\n",
             "supported kinds",

@@ -38,12 +38,8 @@ pub enum ConfigError {
     },
     #[error("{}: environment variable {name} is not set", path.display())]
     UnsetVar { path: PathBuf, name: String },
-    #[error("{}: `order` is empty but layers are defined", path.display())]
-    EmptyOrder { path: PathBuf },
     #[error("{}: `order` names layer `{name}`, which has no [layers.{name}]", path.display())]
     UnknownLayer { path: PathBuf, name: String },
-    #[error("{}: layer `{name}` is defined but not listed in `order`", path.display())]
-    UnlistedLayer { path: PathBuf, name: String },
     #[error("{}: `order` lists layer `{name}` twice", path.display())]
     DuplicateLayer { path: PathBuf, name: String },
     #[error("{}: the source layer `{name}` must come last in `order`", path.display())]
@@ -105,6 +101,8 @@ pub struct Config {
     pub layers: Vec<LocalLayer>,
     /// The end of the chain; without it a miss in every layer is a miss.
     pub source: Option<Source>,
+    /// Layers the file defines but `order` leaves out: kept for later, not read.
+    pub unused: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -188,6 +186,7 @@ fn defaults(paths: &Paths) -> Config {
             name: SOURCE_LAYER.to_string(),
             cargo: vec![public_cargo()],
         }),
+        unused: Vec::new(),
     }
 }
 
@@ -221,10 +220,11 @@ fn load_file(
         source,
     })?;
 
-    let table: toml::Table = text.parse().map_err(|source| ConfigError::Parse {
+    let mut table: toml::Table = text.parse().map_err(|source| ConfigError::Parse {
         path: path.clone(),
         source,
     })?;
+    let unused = take_unused_layers(&mut table);
     let table = vars::substitute(table, env).map_err(|unset| ConfigError::UnsetVar {
         path: path.clone(),
         name: unset.0,
@@ -234,7 +234,34 @@ fn load_file(
         source,
     })?;
 
-    Validator { paths, path }.validate(raw)
+    Validator { paths, path }.validate(raw, unused)
+}
+
+/// Removes the layer tables `order` leaves out and returns their names. They are kept
+/// in the file for later, like commented-out code, so nothing in them is substituted
+/// or checked (chakrit, 2026-11-29). A malformed `order` is left for serde to report.
+fn take_unused_layers(table: &mut toml::Table) -> Vec<String> {
+    let order: Vec<String> = table
+        .get("order")
+        .and_then(toml::Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|v| v.as_str().map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default();
+    let Some(layers) = table.get_mut("layers").and_then(toml::Value::as_table_mut) else {
+        return Vec::new();
+    };
+
+    let unused: Vec<String> = layers
+        .keys()
+        .filter(|name| !order.contains(name))
+        .cloned()
+        .collect();
+    layers.retain(|name, _| order.iter().any(|listed| listed == name));
+    unused
 }
 
 // -- the file as written; serde parses, `Validator` checks --
@@ -288,14 +315,10 @@ struct Validator<'a> {
 }
 
 impl Validator<'_> {
-    fn validate(self, raw: RawFile) -> Result<Config, ConfigError> {
-        if raw.order.is_empty() && !raw.layers.is_empty() {
-            return Err(ConfigError::EmptyOrder { path: self.path });
-        }
-
+    fn validate(self, raw: RawFile, unused: Vec<String>) -> Result<Config, ConfigError> {
         let cargo = self.cargo_upstreams(&raw.sources.cargo, &raw.mirrors)?;
         if raw.order.is_empty() {
-            return Ok(self.default_chain(cargo));
+            return Ok(self.default_chain(cargo, unused));
         }
         self.check_listing(&raw.order, &raw.layers)?;
         let (layers, source) = self.chain(&raw.order, &raw.layers, cargo)?;
@@ -304,11 +327,12 @@ impl Validator<'_> {
             origin: Origin::File(self.path),
             layers,
             source,
+            unused,
         })
     }
 
-    /// A file that lists no layers keeps the default chain with its own upstreams.
-    fn default_chain(self, cargo: Vec<Upstream>) -> Config {
+    /// A file with an empty `order` keeps the default chain with its own upstreams.
+    fn default_chain(self, cargo: Vec<Upstream>, unused: Vec<String>) -> Config {
         let base = defaults(self.paths);
         let source = Source {
             name: SOURCE_LAYER.to_string(),
@@ -319,6 +343,7 @@ impl Validator<'_> {
             origin: Origin::File(self.path),
             layers: base.layers,
             source: Some(source),
+            unused,
         }
     }
 
@@ -334,15 +359,9 @@ impl Validator<'_> {
                 name: name.clone(),
             });
         }
-        if let Some(name) = order.iter().find(|name| !layers.contains_key(*name)) {
-            return Err(ConfigError::UnknownLayer {
-                path: self.path.clone(),
-                name: name.clone(),
-            });
-        }
 
-        match layers.keys().find(|name| !seen.contains(name.as_str())) {
-            Some(name) => Err(ConfigError::UnlistedLayer {
+        match order.iter().find(|name| !layers.contains_key(*name)) {
+            Some(name) => Err(ConfigError::UnknownLayer {
                 path: self.path.clone(),
                 name: name.clone(),
             }),
