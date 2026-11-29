@@ -65,7 +65,7 @@ already has a row.
 | `cli.md`        | commands, server lifecycle, run file, `kagami run` injection              | draft  |
 | `config.md`     | `kagami.toml` search order, defaults, env substitution, upstreams         | draft  |
 | `caching.md`    | layer chain, cache classes, content addressing, cache policy, layer kinds | draft  |
-| `ecosystems.md` | per-registry protocol, tool variables, URL rewriting                      | draft  |
+| `ecosystems.md` | per-registry protocol, tool variables, download routing                   | draft  |
 | `rust.md`       | Rust toolchain, crates, layout, tests, builds                             | draft  |
 | `server.md`     | listening address, authentication, HTTP versions and TLS                  | draft  |
 

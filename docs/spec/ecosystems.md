@@ -4,9 +4,10 @@ Status: draft
 
 From the brief: npm, Python, Ruby, Go, Rust, "Whatever else that's popular".
 
-For each ecosystem kagami serves the registry's own protocol, rewrites download URLs in
-indexes to point back at itself, and tells `kagami env` which variables point the tools
-at it. Intended: one port serves every ecosystem, each under its own path prefix (such
+For each ecosystem kagami serves the registry's own protocol, passes upstream's
+responses through unedited ([`caching.md`](caching.md), "Two cache classes"), and tells
+`kagami env` which variables point the tools at it. Downloads reach kagami through the
+tool's own mirror settings, never by editing the URLs an index carries. Intended: one port serves every ecosystem, each under its own path prefix (such
 as `/cargo/`), named when the ecosystem is built; kagami answers a tool's conditional
 requests (`If-None-Match`, `If-Modified-Since`) with 304 when the index is unchanged.
 
@@ -14,13 +15,13 @@ The tool settings were checked on 2026-11-29 against each tool's docs, or its
 source where the docs are silent (marked "source"). The protocol notes come from memory
 and are **unverified**: check them against the registry's docs before implementing.
 
-| Ecosystem | Protocol kagami serves                                                | Pointing the tool at kagami                                                                         | URL rewriting                   |
-| --------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------- |
-| Go        | GOPROXY protocol; `@v/<ver>.info/.mod/.zip` immutable                 | `GOPROXY`                                                                                           | none                            |
-| npm       | registry JSON (packuments) and tarballs                               | `npm_config_registry` (npm); `pnpm_config_registry` (pnpm); `YARN_NPM_REGISTRY_SERVER` (Yarn Berry) | `dist.tarball` in packuments    |
-| Python    | PEP 503 simple HTML and PEP 691 JSON; files served from a second host | `PIP_INDEX_URL` (pip); `UV_DEFAULT_INDEX` (uv; `UV_INDEX_URL` is deprecated)                        | file links in index pages       |
-| Ruby      | compact index (`/versions`, `/info/<gem>`) and `/gems/*.gem`          | `BUNDLE_MIRROR__HTTPS://RUBYGEMS__ORG/` (source)                                                    | none expected                   |
-| Rust      | sparse index and crate downloads                                      | source replacement, not settable by env; `kagami inject` or the shim's `--config`                   | `dl` in the index `config.json` |
+| Ecosystem | Protocol kagami serves                                                | Pointing the tool at kagami                                                                         | How downloads reach kagami                                                                                                     |
+| --------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Go        | GOPROXY protocol; `@v/<ver>.info/.mod/.zip` immutable                 | `GOPROXY`                                                                                           | same host: GOPROXY paths are relative                                                                                          |
+| npm       | registry JSON (packuments) and tarballs                               | `npm_config_registry` (npm); `pnpm_config_registry` (pnpm); `YARN_NPM_REGISTRY_SERVER` (Yarn Berry) | npm: `replace-registry-host` (default `npmjs`) fetches `registry.npmjs.org` URLs from the configured registry; pnpm: unchecked |
+| Python    | PEP 503 simple HTML and PEP 691 JSON; files served from a second host | `PIP_INDEX_URL` (pip); `UV_DEFAULT_INDEX` (uv; `UV_INDEX_URL` is deprecated)                        | pip: unchecked (PyPI file links name `files.pythonhosted.org`); uv: preview proxy indexes                                      |
+| Ruby      | compact index (`/versions`, `/info/<gem>`) and `/gems/*.gem`          | `BUNDLE_MIRROR__HTTPS://RUBYGEMS__ORG/` (source)                                                    | same host: the compact index links relative paths (unverified)                                                                 |
+| Rust      | sparse index and crate downloads                                      | source replacement, not settable by env; `kagami inject` or the shim's `--config`                   | kagami's own `config.json` `dl`, which every sparse registry serves for itself                                                 |
 
 Cargo's docs mark every `source.*` key "Environment: not supported", so cargo needs a
 config file or `cargo --config <file>` ([`cli.md`](cli.md), "How `kagami run`
@@ -93,9 +94,10 @@ Lockfiles, checked 2026-11-29 in each tool's source:
 - `Cargo.lock` records the crates.io source under source replacement, so cargo is
   unaffected.
 
-So npm and pnpm want opposite answers to the tarball rewrite in the table above: npm
-keeps a clean lockfile only without it, pnpm only with it. Settle this before building
-npm.
+Kagami passes packuments through unedited, so npm's lockfile keeps
+`https://registry.npmjs.org/...`. Unchecked, before building npm: whether pnpm fetches an
+unedited npmjs.org tarball URL from the configured registry; if not, pnpm downloads
+around the cache unless a pnpm setting covers it.
 
 ## Build order
 

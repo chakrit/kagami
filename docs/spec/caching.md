@@ -25,9 +25,11 @@ time setting for it (chakrit, 2026-11-29: "if metadata_ttl is 0, why have that k
 all to start with. i think just cache on first run process-global-wide"). A new server
 process sees what upstream has published since. The cache modes below govern artifacts.
 
-Artifacts pass through byte for byte: every tool checks hashes (npm `integrity`, pip and
-lockfile hashes, cargo index checksums, Go's checksum database). An index that embeds
-absolute download URLs is rewritten to point back at kagami; see
+Artifacts and indexes pass through byte for byte: every tool checks hashes (npm
+`integrity`, pip and lockfile hashes, cargo index checksums, Go's checksum database),
+and kagami never edits what upstream returns (chakrit, 2026-11-29, on rewriting
+download URLs in npm packuments: "why? that's still reafching into tools'internals").
+Downloads reach kagami through each tool's own mirror settings; see
 [`ecosystems.md`](ecosystems.md).
 
 ## Content addressing
