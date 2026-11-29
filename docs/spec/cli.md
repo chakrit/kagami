@@ -104,6 +104,11 @@ not broken):
   [`rust.md`](rust.md) serve this; a disk layer keeps its cache across builds only when
   its directory is mounted too, or the config uses a remote layer such as R2.
 
+Not a gap: `sudo`. People run `sudo kagami run cargo build`, which keeps kagami's
+environment, not `kagami run sudo cargo build` (chakrit, 2026-11-29: "are you
+suggesting people would sudo inside kagami?"). Do not list it as a gap or design around
+it.
+
 The shim also sets any variable a tool uses to pass its own path to children, pointing
 it at the shim (chakrit, 2026-11-29: "set CARGO inside the shim"). For cargo this is
 `CARGO`: the cargo docs say that if `CARGO` is set, "Cargo will forward this value
