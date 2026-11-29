@@ -63,6 +63,10 @@ and follow it before anything else.
   and design detail stay in this file and `docs/spec/`.
 - `CHANGELOG.md`: add every user-facing change under `## [Unreleased]` in the same
   change. Releases follow `docs/spec/release.md`.
+- `human.md` at the repo root, uncommitted, holds only blockers that need chakrit, kept
+  brief: nothing informational, nothing the agent can decide (chakrit, 2026-11-29: "it's
+  not a place for informing, it's only for human-needed blockers" and "Don't list stuff
+  in human.md that i didn't need to decide. And keep it brief").
 
 ## Durable artifacts
 
