@@ -26,23 +26,27 @@ directory), so a CI job caches that one directory between runs.
 
 ## Shape
 
-The shape comes from the brief:
+The shape comes from the brief, with each layer's table named in the singular,
+`[layer.<name>]` (chakrit, 2026-11-29: "do the singular thing"). The brief's own
+`[layers.<name>]` cannot sit beside the `layers = [...]` list: TOML rejects a key that
+is both an array and a table (checked 2026-11-29: Python's `tomllib` fails with "Cannot
+declare ('layers', 'disk') twice").
 
 ```toml
-order = [
+layers = [
   "disk", # hit disk cache first, then r2
   "r2",
   "source", # special source layer
 ]
 
-[layers.source]
+[layer.source]
 kind = "source" # source (meta) layer
 
-[layers.disk]
+[layer.disk]
 kind = "local"
 path = "/abc/def"
 
-[layers.r2]
+[layer.r2]
 kind = "r2"
 region = "singapore" # closer to thailand, for slow mirrors
 key = "$KAGAMI_R2_KEY" # support env replace
@@ -55,19 +59,15 @@ kind = "npm"
 urls = []
 ```
 
-The brief wrote the lookup order as `layers = [...]`, but TOML rejects a key that is
-both an array and the `[layers.<name>]` tables (checked 2026-11-29: Python's `tomllib`
-fails with "Cannot declare ('layers', 'disk') twice"). The list is named `order` until
-chakrit picks between it and `[[layers]]` entries with a `name` (asked 2026-11-29).
-
-- `order` lists layer names in lookup order; `[layers.<name>]` configures each one by
+- `layers` lists layer names in lookup order; `[layer.<name>]` configures each one by
   `kind`. Kinds are in [`caching.md`](caching.md), "Layer kinds". A `source` layer comes
-  last, and an empty `order` keeps the default chain with the file's own upstreams.
-- A layer the file defines but `order` leaves out is unused, kept for later the way code
-  is commented out (chakrit, 2026-11-29: "a layer defined but left out of order is just
-  code that we comment out for use later?", stated as the rule). Nothing in it is
-  substituted or checked; `kagami layers` lists it as unused.
-- `[layers.<name>.cache]` sets the layer's cache policy ([`caching.md`](caching.md),
+  last, and an empty list keeps the default chain with the file's own upstreams.
+- A layer the file defines but the list leaves out is unused, kept for later the way
+  code is commented out (chakrit, 2026-11-29: "a layer defined but left out of order is
+  just code that we comment out for use later?", stated as the rule, when the list was
+  briefly named `order`). Nothing in it is substituted or checked; `kagami layers` lists
+  it as unused.
+- `[layer.<name>.cache]` sets the layer's cache policy ([`caching.md`](caching.md),
   "Policy block").
 - Values of the form `$VAR` are replaced from the environment, so secrets stay out of the
   file. Intended: a `$VAR` value is replaced whole, and an unset variable fails config

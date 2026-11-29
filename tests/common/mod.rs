@@ -324,7 +324,7 @@ pub fn dep_path(name: &str) -> String {
 /// cargo upstream, plus `extra` appended to the disk layer's cache table.
 pub fn config_with_fake(registry: &FakeRegistry, cache: &str) -> String {
     format!(
-        "order = [\"disk\", \"source\"]\n\n[layers.disk]\nkind = \"local\"\npath = \"cache\"\n\n[layers.disk.cache]\n{cache}\n\n[layers.source]\nkind = \"source\"\n\n[sources.cargo]\nmirrors = [\"fake\"]\n\n[mirrors.fake]\nkind = \"cargo\"\nurls = [\"{}\"]\n",
+        "layers = [\"disk\", \"source\"]\n\n[layer.disk]\nkind = \"local\"\npath = \"cache\"\n\n[layer.disk.cache]\n{cache}\n\n[layer.source]\nkind = \"source\"\n\n[sources.cargo]\nmirrors = [\"fake\"]\n\n[mirrors.fake]\nkind = \"cargo\"\nurls = [\"{}\"]\n",
         registry.index_url()
     )
 }

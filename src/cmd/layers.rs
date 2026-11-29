@@ -28,7 +28,10 @@ pub fn run(ctx: &Ctx) -> Result<i32, CmdError> {
         None => println!("no source layer: a miss in every layer is a miss"),
     }
     if !config.unused.is_empty() {
-        println!("unused (not in order): {}", config.unused.join(", "));
+        println!(
+            "unused (not in the layers list): {}",
+            config.unused.join(", ")
+        );
     }
     Ok(0)
 }

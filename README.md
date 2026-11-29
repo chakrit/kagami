@@ -50,13 +50,13 @@ Other commands:
 - **One TOML file,** with `$VAR` substitution so secrets stay in the environment:
 
   ```toml
-  order = ["disk", "r2", "source"]
+  layers = ["disk", "r2", "source"]
 
-  [layers.disk]
+  [layer.disk]
   kind = "local"
   path = "/var/cache/kagami"
 
-  [layers.r2]
+  [layer.r2]
   kind = "r2"
   key = "$KAGAMI_R2_KEY"
   ```

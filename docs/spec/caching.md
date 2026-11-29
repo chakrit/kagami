@@ -69,17 +69,17 @@ else?").
 
 ### Policy block
 
-A layer's policy is one `[layers.<name>.cache]` table, with no separate tables for
+A layer's policy is one `[layer.<name>.cache]` table, with no separate tables for
 artifacts and indexes, no top-level defaults, and no per-ecosystem overrides (chakrit,
 2026-11-29: "that's too much, don't sepsarate artifacts and metadata, that's too much
 configuration" and "[layers.disk.cache] suffice").
 
 ```toml
-[layers.disk]
+[layer.disk]
 kind = "local"
 path = "/var/cache/kagami"
 
-[layers.disk.cache]
+[layer.disk.cache]
 mode = "lru"        # "full" keeps everything; "lru" evicts least-recently-used
 max_size = "20GB"   # lru: evict down to this size
 max_age = "30d"     # optional: drop artifacts unused this long
