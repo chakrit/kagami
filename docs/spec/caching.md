@@ -13,10 +13,10 @@ layers above it. Layer order is set in [`config.md`](config.md).
 
 Every registry serves two kinds of response, and they need different rules:
 
-| Class     | Examples                                                                 | Changes? | Rule                                 |
-| --------- | ------------------------------------------------------------------------ | -------- | ------------------------------------ |
-| Artifacts | npm tarballs, wheels and sdists, `.gem`, `.crate`, Go module `.zip`       | never under one hash | keep, or evict per the cache mode |
-| Metadata  | npm packuments, PyPI simple index, rubygems compact index, cargo sparse index files, Go `@v/list` and `@latest` | yes | TTL plus revalidation (ETag, Last-Modified) |
+| Class     | Examples                                                                         | Changes?             | Rule                                     |
+| --------- | -------------------------------------------------------------------------------- | -------------------- | ---------------------------------------- |
+| Artifacts | npm tarballs, wheels, sdists, `.gem`, `.crate`, Go module `.zip`                 | never under one hash | keep, or evict per the cache mode        |
+| Metadata  | npm packuments, PyPI index, compact index, cargo sparse index, Go `@v/list`      | yes                  | refresh after `metadata_ttl`             |
 
 The cache modes below govern artifacts. Metadata needs a freshness policy, or installs
 miss newly published versions.
