@@ -15,7 +15,7 @@ Every registry serves two kinds of response, and they need different rules:
 
 | Class     | Examples                                                                 | Changes? | Rule                                 |
 | --------- | ------------------------------------------------------------------------ | -------- | ------------------------------------ |
-| Artifacts | npm tarballs, wheels and sdists, `.gem`, `.crate`, Go module `.zip`       | never    | keep, or evict per the cache mode    |
+| Artifacts | npm tarballs, wheels and sdists, `.gem`, `.crate`, Go module `.zip`       | never under one hash | keep, or evict per the cache mode |
 | Metadata  | npm packuments, PyPI simple index, rubygems compact index, cargo sparse index files, Go `@v/list` and `@latest` | yes | TTL plus revalidation (ETag, Last-Modified) |
 
 The cache modes below govern artifacts. Metadata needs a freshness policy, or installs
