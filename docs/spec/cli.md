@@ -29,16 +29,24 @@ kagami run pnpm install
 
 The run file is how the CLI detects a running server. Proposed shape, not yet agreed:
 
-- Location: one per user, under the runtime directory (`$XDG_RUNTIME_DIR/kagami/`),
-  falling back to the cache directory where no runtime directory exists (macOS).
+- Location: under the runtime directory (`$XDG_RUNTIME_DIR/kagami/`), falling back to
+  the cache directory where no runtime directory exists (macOS); one file per config,
+  as below.
 - Contents: the server's address and port, its process ID, the config file it loaded,
   and its start time.
 - Staleness: a run file whose process is gone, or whose address does not answer, counts
   as no server.
 
-Open: whether `kagami run` with no running server fails, or starts a server for the
-length of the command and stops it after. The analysis recommended the second, so that
-`kagami run` alone also works.
+`kagami run` uses a running server when one matches, and otherwise starts a server for
+the length of the command and stops it after (chakrit, 2026-11-29: "A) but it must also
+detect existing running server (as per kagami.toml if set)"). A matching server is one
+running with the same `kagami.toml` the command would use, or with the defaults when no
+`kagami.toml` is set.
+
+Proposed: one run file per config (keyed by the config file's path, or a fixed key for
+the defaults), so servers for different configs can run side by side and each command
+finds its own. Two `kagami run`s that both start their own server share the layers'
+storage, which must therefore tolerate concurrent writers.
 
 Open: a `kagami stop` and a `kagami status` to pair with `start`.
 
