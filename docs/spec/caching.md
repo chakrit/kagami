@@ -26,11 +26,23 @@ lockfile hashes, cargo index checksums, Go's checksum database). Metadata that e
 absolute download URLs is rewritten to point back at kagami; see
 [`ecosystems.md`](ecosystems.md).
 
-## Content addressing (proposed)
+## Content addressing
 
-Artifacts are stored by content hash (sha256), with a small index from request key to
-hash. Two writers storing the same object cannot conflict, so several CI runners can
-share one remote layer.
+Kagami tells artifacts from metadata by each protocol's URL routes, but it never assumes
+the file behind an artifact URL stays the same: some registries allow re-publishing
+(Maven SNAPSHOTs, moving Docker tags), and self-hosted mirrors may allow overwrites.
+
+- Every artifact is keyed by the content hash its metadata gives (npm `integrity`, PyPI
+  sha256, the cargo index checksum, Go's checksum database, OCI digests, RubyGems
+  compact-index checksums), not by its URL. A re-published file has a new hash, which
+  the metadata reports once it is refreshed after `metadata_ttl`; that is a new key and
+  a fresh download, and the old copy ages out under the layer's policy.
+- An artifact whose metadata carries no hash (such as a Maven SNAPSHOT) is treated as
+  changeable and rechecked after `metadata_ttl`, like metadata.
+- Two writers storing the same object cannot conflict, so several CI runners can share
+  one remote layer.
+
+chakrit, 2026-11-29, accepting this design: "yep".
 
 ## Cache modes
 
