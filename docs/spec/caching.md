@@ -45,6 +45,31 @@ that"). From the brief, every layer can be configured with a cache mode:
 
 More modes may follow ("whatever else?").
 
+### Policy block
+
+A layer's policy is one `[layers.<name>.cache]` table, with no separate tables for
+artifacts and metadata, no top-level defaults, and no per-ecosystem overrides (chakrit,
+2026-11-29: "that's too much, don't sepsarate artifacts and metadata, that's too much
+configuration" and "[layers.disk.cache] suffice").
+
+```toml
+[layers.disk]
+kind = "local"
+path = "/var/cache/kagami"
+
+[layers.disk.cache]
+mode = "lru"        # "full" keeps everything; "lru" evicts least-recently-used
+max_size = "20GB"   # lru: evict down to this size
+max_age = "30d"     # optional: drop artifacts unused this long
+metadata_ttl = "5m" # how long metadata is served before revalidating
+```
+
+Proposed defaults: `mode = "full"`, no `max_size` (required by `lru`), no `max_age`, and
+a `metadata_ttl` of a few minutes.
+
+Open: whether MRU stays a mode; evicting the most recently used entries rarely suits a
+package cache.
+
 ## Layer kinds
 
 From the brief, with notes from the analysis:
