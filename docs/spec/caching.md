@@ -1,0 +1,63 @@
+# Caching
+
+Status: draft
+
+## Layer chain
+
+Layers are tried in the configured order (the brief's "hall of mirrors"). A request
+falls through the layers until one has the object; the last stop is upstream, the
+registry or a mirror. On a hit in a lower layer, the object is copied into the faster
+layers above it. Layer order is set in [`config.md`](config.md).
+
+## Two cache classes (proposed)
+
+Every registry serves two kinds of response, and they need different rules:
+
+| Class     | Examples                                                                 | Changes? | Rule                                 |
+| --------- | ------------------------------------------------------------------------ | -------- | ------------------------------------ |
+| Artifacts | npm tarballs, wheels and sdists, `.gem`, `.crate`, Go module `.zip`       | never    | keep, or evict per the cache mode    |
+| Metadata  | npm packuments, PyPI simple index, rubygems compact index, cargo sparse index files, Go `@v/list` and `@latest` | yes | TTL plus revalidation (ETag, Last-Modified) |
+
+The cache modes below govern artifacts. Metadata needs a freshness policy, or installs
+miss newly published versions.
+
+Artifacts pass through byte for byte: every tool checks hashes (npm `integrity`, pip and
+lockfile hashes, cargo index checksums, Go's checksum database). Metadata that embeds
+absolute download URLs is rewritten to point back at kagami; see
+[`ecosystems.md`](ecosystems.md).
+
+## Content addressing (proposed)
+
+Artifacts are stored by content hash (sha256), with a small index from request key to
+hash. Two writers storing the same object cannot conflict, so several CI runners can
+share one remote layer.
+
+## Cache modes
+
+From the brief, every layer can be configured with a cache mode:
+
+| Mode    | Behavior                         |
+| ------- | -------------------------------- |
+| Full    | cache everything                 |
+| LRU/MRU | bound storage by evicting entries |
+
+More modes may follow ("whatever else?").
+
+## Layer kinds
+
+From the brief, with notes from the analysis:
+
+| Kind        | Use                                                                  | Notes                                                                 |
+| ----------- | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Memory      | small MRU/LRU, e.g. one build where several images fetch the same things | per process                                                       |
+| Local       | disk                                                                 | the default layer; also covers NFS and other mounted network storage |
+| S3-compat   | store mirrors on S3 or R2                                            |                                                                       |
+| PostgreSQL  | cache binaries in a database                                         | large blobs in Postgres are slow and bloat backups; better as the index |
+| D1          | cache binaries in D1                                                 | D1 has a small per-row size limit and is reached over Cloudflare's API; better as the index |
+| Source      | the package manager's upstream                                       | a meta layer, the end of the chain                                    |
+| Mirror      | custom mirror settings                                               | an alternative upstream                                               |
+
+Rsync fits as a way to seed or sync a local layer rather than as a layer kind. Other
+kinds may follow ("Whatever else that make sense").
+
+Open: which layers ship first. The CI goal needs only local disk plus source.

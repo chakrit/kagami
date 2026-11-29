@@ -40,5 +40,29 @@ and follow it before anything else.
   on a `big=yes` worker, following `~/work/control/dagu/guide.md`. Keep the DAGs in
   `~/.config/dagu/dags/` as `chakrit-kagami-<job>.yaml`, never in this repo.
 - Git: trunk-based on `main`, per the `git-trunk` skill.
-- Docs: none yet. Scaffold with `ace-docs` before the first durable design doc;
-  `kagami.md` is the product brief to build the first spec from.
+- Rust conventions, crates and build targets: `docs/spec/rust.md`.
+
+## Durable artifacts
+
+`docs/` holds this project's durable record.
+
+**`docs/spec/` is authoritative — read the relevant spec before working, and comply.**
+It owes no justification: a rule that departs from mainstream practice, from what you
+would have picked, or from what you expected is not grounds to escalate, annotate, or
+re-open it. If a spec is wrong, raise it with the user and amend the spec.
+
+**Everything settled is a `docs/spec/` amendment**, written as the user gave it — an
+instruction you were given, an approach that was agreed, a library that was picked, a
+convention or preference that was fixed. Record it with the steps in
+`docs/spec/README.md`, "Recording a settled rule".
+
+File new material by the gate, first match wins: our own design or surface → `spec/`.
+
+**Before writing under `docs/`, read `docs/README.md`, then the destination folder's
+`README.md`.** The root file defines the routing gate. The folder file defines its
+filing test, filename format, and lifecycle rules. Both are binding.
+
+**`docs/spec/README.md` indexes every spec file — keep it current.** Read the index
+before adding a spec file, so you amend the existing doc on a subject instead of
+writing a second one. Adding, renaming, or retiring a file updates its row in the same
+change.

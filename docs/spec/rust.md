@@ -1,0 +1,75 @@
+# Rust stack and conventions
+
+Status: draft
+
+chakrit, 2026-11-29: "we'll do this in rust also" and "for rust stuff look in ace-rs/ace
+and code rust skill and base rust-decisiosn from there." Unless a line says otherwise,
+each rule below follows `github.com/ace-rs/ace` (its `Cargo.toml`, `AGENTS.md` and
+`docs/spec/`) and the school's `code` skill, Rust rules (`rust.md`).
+
+## Toolchain and crate
+
+- Stable Rust pinned in `rust-toolchain.toml` (ace pins `channel = "1.96.0"`,
+  `components = ["rustfmt", "clippy"]`, `profile = "minimal"`).
+- One binary crate, `edition = "2024"`, no workspace and no library crate.
+- `src/main.rs` starts with `#![deny(warnings)]`. A task is done only with
+  `cargo clippy --all-targets --all-features` and `cargo test` both clean.
+- `[profile.test] debug = "line-tables-only"`, as in ace.
+- `build.rs` embeds the short git hash; the version string is
+  `<CARGO_PKG_VERSION> (<hash>)`. Versions change only with `cargo set-version`.
+- Every dependency added or changed needs chakrit's approval before `Cargo.toml` or
+  `Cargo.lock` changes (ace `AGENTS.md`). Dependencies turn default features off and
+  enable only what is used.
+
+## Crates
+
+| Need                      | Crate                                                         |
+| ------------------------- | ------------------------------------------------------------- |
+| Argument parsing          | `clap` (derive); help text in doc comments, matching behavior |
+| Output, progress, prompts | `console`, `indicatif`, `inquire`; default features trimmed   |
+| Errors                    | `thiserror`; no `anyhow`                                      |
+| Config                    | `serde` with `toml`; `toml_edit` for comment-preserving edits (`kagami init` and later writers) |
+| HTTP client               | rustls only, never OpenSSL or `aws-lc-rs`; reqwest uses the `ring` provider (`code` · rustls-ring-provider) |
+| Tests                     | `tempfile`, `assert_cmd`, `predicates`                        |
+
+Open: **sync or async.** ace is fully synchronous (`ureq`, no runtime, no server).
+Kagami is a server that streams large artifacts to many concurrent requests (pnpm opens
+many at once) and talks to S3-style backends. The analysis recommends async: `tokio`
+built through its plain runtime API, `hyper` for the server, `reqwest` on rustls with
+`ring` for upstream. The alternative is a thread-per-connection server with `ureq`,
+closer to ace. Not yet decided.
+
+## Code layout
+
+- `src/cmd/`: one file per command, with the clap `Cli` in `src/cmd/mod.rs`. Commands
+  stay thin and call into the modules that do the work.
+- A dependency direction between modules, written down in this spec once the modules
+  exist, with no module importing one to its right (ace `docs/spec/architecture.md`).
+- One `thiserror` enum per module; the command layer's error maps every failure to an
+  exit class, with no catch-all variant (ace `docs/spec/exit-codes.md`: Usage 1,
+  Unavailable 2, Operational 3, Cancelled 130).
+- Paths (`XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, `XDG_RUNTIME_DIR`, with empty meaning
+  unset; Windows equivalents) are resolved once in `main` and passed down. Nothing reads
+  ambient paths later. ace hand-rolls this instead of the archived `dirs` crate.
+- Config and DTO structs: `#[derive(Default)]` with struct-level `#[serde(default)]`;
+  serde parses, a separate pass validates.
+
+## Tests
+
+- Unit tests: an inline `#[cfg(test)] mod tests` at the end of the file, pure logic
+  only, with no filesystem or network.
+- Integration tests: `tests/<command>_test.rs`, helpers in `tests/common/`. A `TestEnv`
+  wraps a `tempfile::TempDir`; every CLI invocation calls `env_clear()` and points `HOME`
+  and `XDG_*` into the sandbox. A test outcome never depends on the machine it runs on.
+- Upstream registries are replaced by recording fakes; a test that reaches a real
+  registry is `#[ignore]` and bounded by the client's own timeout.
+
+## Builds
+
+- ga42 cannot run Rust builds (chakrit, 2026-11-24: "ga42 CANT RUN RUST BUILDS"); every
+  build and test runs through Dagu on a `big=yes` worker (chakrit, 2026-11-29: "just use
+  dagu to help w the builds"), per `~/work/control/dagu/guide.md`.
+- Release binaries cross-build with `cargo zigbuild --release` for
+  `{aarch64,x86_64}-apple-darwin`, `{aarch64,x86_64}-unknown-linux-{gnu,musl}` and
+  `x86_64-pc-windows-gnu`, as ace's `build-all.sh` does. Release uses plain `cargo` and
+  `git` with no release tooling.

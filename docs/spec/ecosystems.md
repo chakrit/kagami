@@ -1,0 +1,24 @@
+# Ecosystems
+
+Status: draft
+
+From the brief: npm, Python, Ruby, Go, Rust, "Whatever else that's popular".
+
+For each ecosystem kagami serves the registry's own protocol, rewrites download URLs in
+metadata to point back at itself, and tells `kagami env` which variables point the tools
+at it. The protocol and variable names below come from memory and are **unverified**:
+check each against the tool's current docs before implementing it.
+
+| Ecosystem | Protocol kagami serves                                            | Pointing the tool at kagami                                  | URL rewriting                          |
+| --------- | ----------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------- |
+| Go        | GOPROXY protocol; `@v/<ver>.info/.mod/.zip` immutable              | `GOPROXY`; the checksum database can stay direct or be proxied | none                                   |
+| npm       | registry JSON (packuments) and tarballs                           | `npm_config_registry` (npm, pnpm); `YARN_NPM_REGISTRY_SERVER` (Yarn Berry) | `dist.tarball` in packuments |
+| Python    | PEP 503 simple HTML and PEP 691 JSON; files served from a second host | `PIP_INDEX_URL`; `UV_DEFAULT_INDEX` (uv)                   | file links in index pages              |
+| Ruby      | compact index (`/versions`, `/info/<gem>`) and `/gems/*.gem`       | Bundler mirror setting (`BUNDLE_MIRROR__…`)                  | none expected                          |
+| Rust      | sparse index and crate downloads                                  | cargo source replacement; may need `--config` or a config file rather than plain env | `dl` in the index `config.json` |
+
+Open: whether each tool accepts plain `http://127.0.0.1` without extra trust flags (pip
+and cargo especially). This decides whether `kagami run` stays zero-config.
+
+Open: which ecosystems ship first. Go is the simplest protocol; npm matches the CI
+example in [`overview.md`](overview.md) (`kagami run pnpm install`).

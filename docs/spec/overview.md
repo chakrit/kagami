@@ -1,0 +1,44 @@
+# Overview
+
+Status: draft
+
+## What kagami is
+
+Kagami (鏡, "mirror") is a simple, minimal mirror and cache for public upstream package
+registries. It is CLI-first and local-first: it installs and runs on a developer's
+machine, and it drops into a CI/CD pipeline with almost no setup. It is a lightweight,
+purpose-built alternative to Sonatype Nexus, without Nexus's image hosting and other
+repository-manager features.
+
+Mechanically, kagami is a **pull-through caching HTTP proxy** that speaks each
+registry's protocol, plus a CLI that starts the proxy and points package managers at it.
+A request that misses every cache layer is fetched from upstream, served, and stored on
+the way back.
+
+## Goals
+
+- **Painless CI.** chakrit, 2026-11-29: "i want the ci integration story to be as
+  painless as possible for example as little as `kagami start` and `kagami run pnpm
+  install` should be enough to get going (default configuration of disk cache)". See
+  [`cli.md`](cli.md) and [`config.md`](config.md).
+- **Configurable cache layers** tried in order, each on its own storage backend, each
+  with its own cache mode. See [`caching.md`](caching.md).
+- **Easy environment injection,** so existing tools use kagami without per-tool setup.
+  See [`cli.md`](cli.md) and [`ecosystems.md`](ecosystems.md).
+- **Popular ecosystems:** npm, Python, Ruby, Go, Rust, and others that are popular. See
+  [`ecosystems.md`](ecosystems.md).
+
+## Non-goals
+
+- Hosting container images or acting as a general repository manager.
+
+## Prior art
+
+Verdaccio (npm), devpi (Python), Athens (Go), Panamax (crates mirror), Nexus and
+Artifactory (multi-format, server-first), and sccache (a layered compiler cache with S3,
+a useful model for a local-plus-remote chain). Kagami's niche is the combination:
+several ecosystems, CLI and local first, layered storage, cheap to run per CI job.
+
+## Spec files
+
+The index of every spec file is [`README.md`](README.md).
