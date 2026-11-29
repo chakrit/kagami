@@ -2,7 +2,7 @@
 
 Kagami is a CLI-first, local-first mirror and cache for public package
 registries (npm, Python, Ruby, Go, Rust and others), with configurable cache layers and
-storage backends. The repo has no code yet.
+storage backends. One Rust binary crate; cargo is the first ecosystem built.
 
 ## Glossary
 
@@ -46,9 +46,9 @@ and follow it before anything else.
 
 ## Repos
 
-| Folder | What it is                                      | Commands |
-| ------ | ----------------------------------------------- | -------- |
-| `.`    | kagami itself (github.com/chakrit/kagami, `gh`) | none yet |
+| Folder | What it is                                      | Commands                                                                                           |
+| ------ | ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `.`    | kagami itself (github.com/chakrit/kagami, `gh`) | Dagu `chakrit-kagami-check` (fmt, clippy, test); `chakrit-kagami-dogfood` (ignored crates.io test) |
 
 ## Practices
 

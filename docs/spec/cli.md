@@ -31,23 +31,31 @@ kagami start
 kagami run pnpm install
 ```
 
-### Run file (proposed)
+### Run file
 
-The run file is how the CLI detects a running server. Proposed shape, not yet agreed:
+The run file is how the CLI detects a running server. Intended, the agent's call when
+building `serve` (ledger, 2026-11-29):
 
 - One run file per config, keyed by the path the config search finds
-  ([`config.md`](config.md), "Finding the config"), or a fixed key for the defaults, so
+  ([`config.md`](config.md), "Finding the config"), or the fixed key `defaults`, so
   servers for different configs can run side by side and each command finds its own.
-- Port: the same for a given config on every run, not picked at random. Unverified,
-  from memory: cargo names its local download cache directory after the registry URL,
-  so a new port each run would start a new `~/.cargo/registry` directory each run.
-  Check before building `serve`.
+  The file is named after a hash of that key.
+- Port: the same for a given config on every run, derived from a hash of the key into
+  20000–29999, below the ephemeral port ranges of Linux and macOS; `--listen` overrides
+  it. Cargo names its local registry directories (`~/.cargo/registry/{index,cache,src}`)
+  `<host>-<hash>`, where the hash covers the replacement registry's whole URL, port
+  included, so a new port would start new directories (checked 2026-11-29 in cargo's
+  source: `src/sources/registry/mod.rs`, `short_name`; `src/sources/config.rs`, the
+  replacement's `SourceId`). A port another program holds fails `serve` with a hint to
+  pass `--listen`.
 - Location: under the runtime directory (`$XDG_RUNTIME_DIR/kagami/`), falling back to
-  the cache directory where no runtime directory exists (macOS).
-- Contents: the server's address and port, its process ID, the config file it loaded,
-  and its start time.
-- Staleness: a run file whose process is gone, or whose address does not answer, counts
-  as no server.
+  `run/` under the cache directory where no runtime directory exists (macOS). A
+  background server's log sits beside its run file.
+- Contents: the server's address and port, its process ID, the config key, and its
+  start time.
+- Staleness: a run file whose process is gone, or whose address does not answer
+  `/_kagami/status` with that process ID, counts as no server. A stopping server
+  removes its run file only while the file is still its own.
 
 ## Environment commands
 

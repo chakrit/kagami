@@ -7,16 +7,24 @@ bucket in CI, instead of from the internet.
 It is meant as a lightweight alternative to Sonatype Nexus for the one job of mirroring
 public package registries: a single CLI that starts its own cache, with no image hosting.
 
-**Status:** design stage. There is no code yet; nothing below works today.
+**Status:** early. Cargo works end to end with a local disk cache: `serve`, `start`,
+`stop`, `status`, `run`, `inject` and `layers`. Other ecosystems, `env`, `init`, `prune`
+and the memory and R2 layers are still planned. There are no release binaries yet;
+build from source with `cargo install --path .`.
 
-## Planned usage
+## Usage
 
 In CI, two commands with no config file:
 
 ```sh
 kagami start              # start the cache in the background (disk cache by default)
-kagami run pnpm install   # run any command with the cache in front of the registry
+kagami run cargo build    # run any command with the cache in front of the registry
 ```
+
+`kagami run` puts a small `cargo` wrapper first on `PATH` that points cargo at the
+cache; nothing in your own cargo config changes. `kagami inject` makes the change
+permanent instead, in `~/.cargo/config.toml`. Each config gets the same port on every
+run, so cargo's own download cache stays warm between runs.
 
 Other commands:
 
@@ -31,10 +39,10 @@ Other commands:
 | `kagami layers` | show the effective cache layers                                           |
 | `kagami prune`  | remove stale cache entries; safe to run on a schedule                     |
 
-## Planned features
+## Features, built and planned
 
-- **Ecosystems,** in build order: Rust (cargo), npm, Python, Go, Ruby, Java, then
-  other popular ones. Container registries (Docker Hub and other OCI registries) too.
+- **Ecosystems,** in build order: Rust (cargo, built), then npm, Python, Go, Ruby,
+  Java and other popular ones. Container registries (Docker Hub and other OCI registries) too.
 - **Cache layers,** tried in order: memory, local disk, Cloudflare R2 and other
   S3-compatible storage, and possibly databases. Each layer stays within a hard size
   limit (5GB on local disk by default). A miss in every layer is fetched from the public
@@ -42,7 +50,7 @@ Other commands:
 - **One TOML file,** with `$VAR` substitution so secrets stay in the environment:
 
   ```toml
-  layers = ["disk", "r2", "source"]
+  order = ["disk", "r2", "source"]
 
   [layers.disk]
   kind = "local"

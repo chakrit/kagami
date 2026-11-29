@@ -26,6 +26,29 @@ Cargo's docs mark every `source.*` key "Environment: not supported", so cargo ne
 config file or `cargo --config <file>` ([`cli.md`](cli.md), "How `kagami run`
 injects").
 
+### Cargo
+
+Built 2026-11-29. Kagami serves cargo's sparse protocol under `/cargo/`:
+
+| Path                                   | Answer                                                                                         |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `/cargo/index/config.json`             | kagami's own: `dl` is `<base>/cargo/dl/{crate}/{version}/{sha256-checksum}`, no `api`          |
+| `/cargo/index/<prefix>/<name>`         | the upstream's index file, fetched once per server process, with an `ETag`, and 304 on a match |
+| `/cargo/dl/<crate>/<version>/<sha256>` | the `.crate`, from the first layer that holds that checksum, else from upstream                |
+
+`<base>` is the scheme and host the tool used to reach kagami. Because the download URL
+carries the checksum, kagami needs no index lookup to key an artifact, and a layer only
+ever holds bytes that match their key. Upstream downloads use each upstream's own
+`config.json` `dl`, expanded as cargo does (cargo's registry-index docs: the markers
+`{crate}`, `{version}`, `{prefix}`, `{lowerprefix}`, `{sha256-checksum}`; with none
+present, `/{crate}/{version}/download` is appended). An index path is admitted only in
+the exact lowercase layout cargo uses (`1/a`, `2/ab`, `3/a/abc`, `ab/cd/abcd`).
+
+Cargo reads 404, 410 and 451 as not found, 304 as "cache valid", and stores the `ETag`
+or `Last-Modified` of a 200 for its next conditional request (checked 2026-11-29,
+cargo's `src/sources/registry/http_remote.rs`). Without `api`, `cargo publish` and
+`cargo search` do not go through kagami; publishing is a non-goal.
+
 Notes per tool:
 
 - pnpm does not read `npm_config_*` variables (pnpm docs: "Use `pnpm_config_*`

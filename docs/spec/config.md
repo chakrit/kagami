@@ -29,7 +29,7 @@ directory), so a CI job caches that one directory between runs.
 The shape comes from the brief:
 
 ```toml
-layers = [
+order = [
   "disk", # hit disk cache first, then r2
   "r2",
   "source", # special source layer
@@ -55,8 +55,14 @@ kind = "npm"
 urls = []
 ```
 
-- `layers` lists layer names in lookup order; `[layers.<name>]` configures each one by
-  `kind`. Kinds are in [`caching.md`](caching.md), "Layer kinds".
+The brief wrote the lookup order as `layers = [...]`, but TOML rejects a key that is
+both an array and the `[layers.<name>]` tables (checked 2026-11-29: Python's `tomllib`
+fails with "Cannot declare ('layers', 'disk') twice"). The list is named `order` until
+chakrit picks between it and `[[layers]]` entries with a `name` (asked 2026-11-29).
+
+- `order` lists layer names in lookup order; `[layers.<name>]` configures each one by
+  `kind`. Every defined layer must be listed, a `source` layer comes last, and a file
+  with neither `order` nor layers keeps the default chain with its own upstreams. Kinds are in [`caching.md`](caching.md), "Layer kinds".
 - `[layers.<name>.cache]` sets the layer's cache policy ([`caching.md`](caching.md),
   "Policy block").
 - Values of the form `$VAR` are replaced from the environment, so secrets stay out of the

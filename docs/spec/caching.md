@@ -48,8 +48,8 @@ the file behind an artifact URL stays the same: some registries allow re-publish
 
 chakrit, 2026-11-29, accepting this design: "yep".
 
-Intended: a layer stores an artifact only after its bytes match the index's hash, so a
-cut-off download never enters a layer, and concurrent requests for one artifact in a
+A layer stores an artifact only after its bytes match the index's hash, so a cut-off
+download never enters a layer. Intended: concurrent requests for one artifact in a
 server process share a single upstream fetch.
 
 ## Cache modes
@@ -124,6 +124,12 @@ The order for each write:
 
 An artifact larger than `max_size` is passed through and not stored.
 
+Cargo artifacts are small, so kagami downloads each one whole and checks its checksum
+before step 2; its size is then exact, and the reservation is made once. Streaming into
+reserved space, chunk by chunk, comes with the first ecosystem whose artifacts are large.
+A hit is checked against its checksum too; a copy that no longer matches is deleted and
+counts as a miss.
+
 Reservations use git-style locks (chakrit, 2026-11-29: "for locks can we do something
 like what git does with its locks?", then "good"):
 
@@ -187,3 +193,7 @@ Layers are built in this order (chakrit, 2026-11-29):
 2. Disk
 3. R2
 4. "the rest"
+
+The agent orders the work inside that list (chakrit, 2026-11-29, on building the disk
+layer before memory for cargo: "you handle the planning order"). Disk came first, since
+the defaults need it.

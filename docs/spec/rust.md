@@ -39,13 +39,17 @@ each rule below follows `github.com/ace-rs/ace` (its `Cargo.toml`, `AGENTS.md` a
 Rust's HTTP/2 implementation runs on tokio. The async crates, picked under the
 dependency rule above, with `sha2` for artifact content hashes:
 
-| Need                 | Crate                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Runtime              | `tokio`, built through its runtime builder rather than the `#[tokio::main]` macro (`code` · few-dependencies) |
-| Server               | `hyper` with `hyper-util`'s connection builder for HTTP/1.1 and h2c on one port                               |
-| Optional TLS         | `tokio-rustls` on rustls with `ring`                                                                          |
-| Upstream HTTP client | `reqwest` with `http2`, `rustls-no-provider` and `ring` (`code` · rustls-ring-provider)                       |
-| Content hashes       | `sha2`                                                                                                        |
+| Need                  | Crate                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Runtime               | `tokio`, built through its runtime builder rather than the `#[tokio::main]` macro (`code` · few-dependencies) |
+| Server                | `hyper` with `hyper-util`'s connection builder for HTTP/1.1 and h2c on one port                               |
+| Optional TLS          | `tokio-rustls` on rustls with `ring`                                                                          |
+| Upstream HTTP client  | `reqwest` with `http2`, `rustls-no-provider` and `ring` (`code` · rustls-ring-provider)                       |
+| Content hashes        | `sha2`                                                                                                        |
+| HTTP types and bodies | `http`, `http-body-util`, `bytes` (hyper's own)                                                               |
+| JSON                  | `serde_json` (cargo's `config.json`, run files, status)                                                       |
+| Process signals       | `nix` with `signal`, Unix only, as in ace                                                                     |
+| Temp files            | `tempfile`, for write-then-rename and shim directories                                                        |
 
 TLS, toward tools and upstreams, is rustls with the `ring` provider only, never OpenSSL
 or `aws-lc-rs` (`code` · rustls-ring-provider).
@@ -54,8 +58,16 @@ or `aws-lc-rs` (`code` · rustls-ring-provider).
 
 - `src/cmd/`: one file per command, with the clap `Cli` in `src/cmd/mod.rs`. Commands
   stay thin and call into the modules that do the work.
-- A dependency direction between modules, written down in this spec once the modules
-  exist, with no module importing one to its right (ace `docs/spec/architecture.md`).
+- A dependency direction between modules, with no module importing one to its right
+  (ace `docs/spec/architecture.md`):
+
+  `main` → `cmd` → `shim`, `instance` → `server` → `cargo` → `layer`, `upstream` →
+  `config`, `runfile`, `process`, `reply`, `checksum`, `size`, `paths`
+
+  `shim` writes the cargo replacement through `cargo`; `layer` locks through
+  `process`. Each module owns its own mutations: `layer` every write under a layer's
+  directory, `runfile` the run files, `cargo` cargo's config files, `shim` the shim
+  directories.
 - One `thiserror` enum per module; the command layer's error maps every failure to an
   exit class, with no catch-all variant (ace `docs/spec/exit-codes.md`: Usage 1,
   Unavailable 2, Operational 3, Cancelled 130).

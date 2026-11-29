@@ -1,0 +1,524 @@
+//! `kagami.toml`: where it is found, what it says, and the defaults when there is none
+//! (`docs/spec/config.md`).
+
+mod vars;
+
+use std::collections::{BTreeMap, HashSet};
+use std::path::{Path, PathBuf};
+
+use reqwest::Url;
+use serde::Deserialize;
+
+use crate::paths::Paths;
+use crate::size;
+
+pub const FILE_NAME: &str = "kagami.toml";
+
+/// The name under which a source list names the public registry itself.
+pub const PUBLIC: &str = "public";
+
+const CRATES_IO_INDEX: &str = "https://index.crates.io/";
+const DEFAULT_LAYER: &str = "disk";
+const SOURCE_LAYER: &str = "source";
+const LOCAL_DEFAULT_MAX_SIZE: u64 = 5_000_000_000;
+
+#[derive(Debug, thiserror::Error)]
+pub enum ConfigError {
+    #[error("{}: no such config file", path.display())]
+    Missing { path: PathBuf },
+    #[error("{}: {source}", path.display())]
+    Read {
+        path: PathBuf,
+        source: std::io::Error,
+    },
+    #[error("{}: {source}", path.display())]
+    Parse {
+        path: PathBuf,
+        source: toml::de::Error,
+    },
+    #[error("{}: environment variable {name} is not set", path.display())]
+    UnsetVar { path: PathBuf, name: String },
+    #[error("{}: `order` is empty but layers are defined", path.display())]
+    EmptyOrder { path: PathBuf },
+    #[error("{}: `order` names layer `{name}`, which has no [layers.{name}]", path.display())]
+    UnknownLayer { path: PathBuf, name: String },
+    #[error("{}: layer `{name}` is defined but not listed in `order`", path.display())]
+    UnlistedLayer { path: PathBuf, name: String },
+    #[error("{}: `order` lists layer `{name}` twice", path.display())]
+    DuplicateLayer { path: PathBuf, name: String },
+    #[error("{}: the source layer `{name}` must come last in `order`", path.display())]
+    SourceNotLast { path: PathBuf, name: String },
+    #[error("{}: layer `{name}` has kind `{kind}`; supported kinds are `local` and `source`", path.display())]
+    LayerKind {
+        path: PathBuf,
+        name: String,
+        kind: String,
+    },
+    #[error("{}: layer `{name}` is a source layer and takes no `path` or `cache`", path.display())]
+    SourceSettings { path: PathBuf, name: String },
+    #[error("{}: layer `{name}` has max_size `{value}`, which is not a size such as \"5GB\"", path.display())]
+    BadSize {
+        path: PathBuf,
+        name: String,
+        value: String,
+    },
+    #[error("{}: [sources.cargo] lists mirror `{name}`, which has no [mirrors.{name}]", path.display())]
+    UnknownMirror { path: PathBuf, name: String },
+    #[error("{}: mirror `{name}` has kind `{kind}`; supported kinds are `cargo`", path.display())]
+    MirrorKind {
+        path: PathBuf,
+        name: String,
+        kind: String,
+    },
+    #[error("{}: mirror `{name}` lists no urls", path.display())]
+    NoMirrorUrls { path: PathBuf, name: String },
+    #[error("{}: mirror `{name}` has url `{url}`, which is not an http or https URL", path.display())]
+    BadMirrorUrl {
+        path: PathBuf,
+        name: String,
+        url: String,
+    },
+}
+
+/// Where the effective configuration came from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Origin {
+    File(PathBuf),
+    Defaults,
+}
+
+impl Origin {
+    /// Identifies the configuration across processes, so commands find the server that
+    /// runs with the same config (`docs/spec/cli.md`, "Run file").
+    pub fn key(&self) -> String {
+        match self {
+            Self::File(path) => path.display().to_string(),
+            Self::Defaults => "defaults".to_string(),
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Config {
+    pub origin: Origin,
+    /// The cache layers in lookup order, without the source layer.
+    pub layers: Vec<LocalLayer>,
+    /// The end of the chain; without it a miss in every layer is a miss.
+    pub source: Option<Source>,
+}
+
+#[derive(Debug, Clone)]
+pub struct LocalLayer {
+    pub name: String,
+    pub path: PathBuf,
+    pub mode: Mode,
+    pub max_size: u64,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Mode {
+    /// Never evict; writes that would pass `max_size` are not stored.
+    Full,
+    /// Evict least recently used artifacts to make room.
+    #[default]
+    Lru,
+}
+
+impl Mode {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Full => "full",
+            Self::Lru => "lru",
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Source {
+    pub name: String,
+    /// Cargo upstreams in the order they are tried.
+    pub cargo: Vec<Upstream>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Upstream {
+    /// The mirror name the config gave it, or [`PUBLIC`].
+    pub name: String,
+    /// The registry's index root, ending in `/`.
+    pub url: Url,
+}
+
+/// Finds and loads the config per `docs/spec/config.md`, "Finding the config".
+pub fn load(
+    paths: &Paths,
+    flag: Option<&Path>,
+    env: &impl Fn(&str) -> Option<String>,
+) -> Result<Config, ConfigError> {
+    match find(paths, flag)? {
+        Some(path) => load_file(paths, path, env),
+        None => Ok(defaults(paths)),
+    }
+}
+
+fn find(paths: &Paths, flag: Option<&Path>) -> Result<Option<PathBuf>, ConfigError> {
+    if let Some(path) = flag {
+        let given = paths.cwd.join(path);
+        return match given.is_file() {
+            true => Ok(Some(given)),
+            false => Err(ConfigError::Missing { path: given }),
+        };
+    }
+
+    let nearest = paths
+        .cwd
+        .ancestors()
+        .map(|dir| dir.join(FILE_NAME))
+        .find(|candidate| candidate.is_file());
+    let user = Some(paths.config.join(FILE_NAME)).filter(|candidate| candidate.is_file());
+
+    Ok(nearest.or(user))
+}
+
+fn defaults(paths: &Paths) -> Config {
+    Config {
+        origin: Origin::Defaults,
+        layers: vec![default_local(DEFAULT_LAYER, paths)],
+        source: Some(Source {
+            name: SOURCE_LAYER.to_string(),
+            cargo: vec![public_cargo()],
+        }),
+    }
+}
+
+fn default_local(name: &str, paths: &Paths) -> LocalLayer {
+    LocalLayer {
+        name: name.to_string(),
+        path: paths.cache.clone(),
+        mode: Mode::Lru,
+        max_size: LOCAL_DEFAULT_MAX_SIZE,
+    }
+}
+
+fn public_cargo() -> Upstream {
+    Upstream {
+        name: PUBLIC.to_string(),
+        url: Url::parse(CRATES_IO_INDEX).expect("the crates.io index URL is valid"),
+    }
+}
+
+fn load_file(
+    paths: &Paths,
+    path: PathBuf,
+    env: &impl Fn(&str) -> Option<String>,
+) -> Result<Config, ConfigError> {
+    let path = path.canonicalize().map_err(|source| ConfigError::Read {
+        path: path.clone(),
+        source,
+    })?;
+    let text = std::fs::read_to_string(&path).map_err(|source| ConfigError::Read {
+        path: path.clone(),
+        source,
+    })?;
+
+    let table: toml::Table = text.parse().map_err(|source| ConfigError::Parse {
+        path: path.clone(),
+        source,
+    })?;
+    let table = vars::substitute(table, env).map_err(|unset| ConfigError::UnsetVar {
+        path: path.clone(),
+        name: unset.0,
+    })?;
+    let raw = RawFile::deserialize(table).map_err(|source| ConfigError::Parse {
+        path: path.clone(),
+        source,
+    })?;
+
+    Validator { paths, path }.validate(raw)
+}
+
+// -- the file as written; serde parses, `Validator` checks --
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct RawFile {
+    order: Vec<String>,
+    layers: BTreeMap<String, RawLayer>,
+    sources: RawSources,
+    mirrors: BTreeMap<String, RawMirror>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct RawLayer {
+    kind: String,
+    path: PathBuf,
+    cache: Option<RawCache>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct RawCache {
+    mode: Mode,
+    max_size: String,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct RawSources {
+    cargo: RawSourceList,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct RawSourceList {
+    mirrors: Vec<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct RawMirror {
+    kind: String,
+    urls: Vec<String>,
+}
+
+struct Validator<'a> {
+    paths: &'a Paths,
+    path: PathBuf,
+}
+
+impl Validator<'_> {
+    fn validate(self, raw: RawFile) -> Result<Config, ConfigError> {
+        if raw.order.is_empty() && !raw.layers.is_empty() {
+            return Err(ConfigError::EmptyOrder { path: self.path });
+        }
+
+        let cargo = self.cargo_upstreams(&raw.sources.cargo, &raw.mirrors)?;
+        if raw.order.is_empty() {
+            return Ok(self.default_chain(cargo));
+        }
+        self.check_listing(&raw.order, &raw.layers)?;
+        let (layers, source) = self.chain(&raw.order, &raw.layers, cargo)?;
+
+        Ok(Config {
+            origin: Origin::File(self.path),
+            layers,
+            source,
+        })
+    }
+
+    /// A file that lists no layers keeps the default chain with its own upstreams.
+    fn default_chain(self, cargo: Vec<Upstream>) -> Config {
+        let base = defaults(self.paths);
+        let source = Source {
+            name: SOURCE_LAYER.to_string(),
+            cargo,
+        };
+
+        Config {
+            origin: Origin::File(self.path),
+            layers: base.layers,
+            source: Some(source),
+        }
+    }
+
+    fn check_listing(
+        &self,
+        order: &[String],
+        layers: &BTreeMap<String, RawLayer>,
+    ) -> Result<(), ConfigError> {
+        let mut seen = HashSet::new();
+        if let Some(name) = order.iter().find(|name| !seen.insert(name.as_str())) {
+            return Err(ConfigError::DuplicateLayer {
+                path: self.path.clone(),
+                name: name.clone(),
+            });
+        }
+        if let Some(name) = order.iter().find(|name| !layers.contains_key(*name)) {
+            return Err(ConfigError::UnknownLayer {
+                path: self.path.clone(),
+                name: name.clone(),
+            });
+        }
+
+        match layers.keys().find(|name| !seen.contains(name.as_str())) {
+            Some(name) => Err(ConfigError::UnlistedLayer {
+                path: self.path.clone(),
+                name: name.clone(),
+            }),
+            None => Ok(()),
+        }
+    }
+
+    fn chain(
+        &self,
+        order: &[String],
+        layers: &BTreeMap<String, RawLayer>,
+        cargo: Vec<Upstream>,
+    ) -> Result<(Vec<LocalLayer>, Option<Source>), ConfigError> {
+        let mut locals = Vec::new();
+        let mut source = None;
+
+        for name in order {
+            let layer = &layers[name];
+            if let Some(Source { name: earlier, .. }) = &source {
+                return Err(ConfigError::SourceNotLast {
+                    path: self.path.clone(),
+                    name: earlier.clone(),
+                });
+            }
+            match layer.kind.as_str() {
+                "local" => locals.push(self.local(name, layer)?),
+                "source" => source = Some(self.source(name, layer, cargo.clone())?),
+                other => {
+                    return Err(ConfigError::LayerKind {
+                        path: self.path.clone(),
+                        name: name.clone(),
+                        kind: other.to_string(),
+                    });
+                }
+            }
+        }
+
+        Ok((locals, source))
+    }
+
+    fn local(&self, name: &str, raw: &RawLayer) -> Result<LocalLayer, ConfigError> {
+        let base = default_local(name, self.paths);
+        let dir = self.path.parent().unwrap_or(Path::new("/"));
+        let path = match raw.path.as_os_str().is_empty() {
+            true => base.path,
+            false => dir.join(&raw.path),
+        };
+        let Some(cache) = &raw.cache else {
+            return Ok(LocalLayer { path, ..base });
+        };
+
+        let max_size = match cache.max_size.is_empty() {
+            true => base.max_size,
+            false => size::parse(&cache.max_size).ok_or_else(|| ConfigError::BadSize {
+                path: self.path.clone(),
+                name: name.to_string(),
+                value: cache.max_size.clone(),
+            })?,
+        };
+
+        Ok(LocalLayer {
+            name: base.name,
+            path,
+            mode: cache.mode,
+            max_size,
+        })
+    }
+
+    fn source(
+        &self,
+        name: &str,
+        raw: &RawLayer,
+        cargo: Vec<Upstream>,
+    ) -> Result<Source, ConfigError> {
+        if !raw.path.as_os_str().is_empty() || raw.cache.is_some() {
+            return Err(ConfigError::SourceSettings {
+                path: self.path.clone(),
+                name: name.to_string(),
+            });
+        }
+
+        Ok(Source {
+            name: name.to_string(),
+            cargo,
+        })
+    }
+
+    fn cargo_upstreams(
+        &self,
+        list: &RawSourceList,
+        mirrors: &BTreeMap<String, RawMirror>,
+    ) -> Result<Vec<Upstream>, ConfigError> {
+        if list.mirrors.is_empty() {
+            return Ok(vec![public_cargo()]);
+        }
+
+        let per_name = list
+            .mirrors
+            .iter()
+            .map(|name| self.mirror_upstreams(name, mirrors))
+            .collect::<Result<Vec<_>, _>>()?;
+
+        Ok(per_name.into_iter().flatten().collect())
+    }
+
+    fn mirror_upstreams(
+        &self,
+        name: &str,
+        mirrors: &BTreeMap<String, RawMirror>,
+    ) -> Result<Vec<Upstream>, ConfigError> {
+        if name == PUBLIC {
+            return Ok(vec![public_cargo()]);
+        }
+        let Some(mirror) = mirrors.get(name) else {
+            return Err(ConfigError::UnknownMirror {
+                path: self.path.clone(),
+                name: name.to_string(),
+            });
+        };
+        if mirror.kind != "cargo" {
+            return Err(ConfigError::MirrorKind {
+                path: self.path.clone(),
+                name: name.to_string(),
+                kind: mirror.kind.clone(),
+            });
+        }
+        if mirror.urls.is_empty() {
+            return Err(ConfigError::NoMirrorUrls {
+                path: self.path.clone(),
+                name: name.to_string(),
+            });
+        }
+
+        mirror
+            .urls
+            .iter()
+            .map(|url| {
+                let url = index_root(url).ok_or_else(|| ConfigError::BadMirrorUrl {
+                    path: self.path.clone(),
+                    name: name.to_string(),
+                    url: url.clone(),
+                })?;
+                Ok(Upstream {
+                    name: name.to_string(),
+                    url,
+                })
+            })
+            .collect()
+    }
+}
+
+/// Parses an index root URL, adding the trailing `/` that relative joins need.
+fn index_root(text: &str) -> Option<Url> {
+    let with_slash = match text.ends_with('/') {
+        true => text.to_string(),
+        false => format!("{text}/"),
+    };
+    let url = Url::parse(&with_slash).ok()?;
+
+    matches!(url.scheme(), "http" | "https").then_some(url)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn index_root_adds_the_trailing_slash() {
+        let url = index_root("https://mirror.example/cargo").expect("valid");
+
+        assert_eq!(url.as_str(), "https://mirror.example/cargo/");
+    }
+
+    #[test]
+    fn index_root_rejects_other_schemes() {
+        assert!(index_root("ftp://mirror.example/").is_none());
+        assert!(index_root("not a url").is_none());
+    }
+}
