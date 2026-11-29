@@ -49,13 +49,22 @@ From the brief: kagami "must allow very easy to use local env injection".
 | Command                 | Behavior                                                           |
 | ----------------------- | ------------------------------------------------------------------ |
 | `kagami env`            | Print the environment variables that point each tool at the server. |
-| `kagami run <command…>` | Run the command with those variables set, for example `kagami run pnpm install`. |
+| `kagami run <command…>` | Run the command with those variables set and the config injected, then restore, for example `kagami run pnpm install`. |
 | `kagami inject`         | Write the tool config files a tool needs to use kagami.            |
 
 `kagami inject` covers tools that environment variables cannot fully configure (chakrit,
 2026-11-29: "i think kagami inject is supposed to do that: inject cargo config or
 whatever config is needed"). Cargo is the first such case: its registry replacement may
 need a config file ([`ecosystems.md`](ecosystems.md)).
+
+`kagami run` injects only for the length of the command (chakrit, 2026-11-29: "for
+kagami run it does a temporary inject and then restore").
+
+Open: how restore survives interruption. A `kagami run` that is killed (a CI timeout,
+`kill -9`) cannot restore in-process, and two runs at once could restore over each
+other. Candidates: a backup of each original file plus a record of the inject that the
+next kagami command finds and undoes, or injecting only where the tool reads a
+per-invocation path (an env var naming a config file) so nothing needs restoring.
 
 The variables per tool are in [`ecosystems.md`](ecosystems.md).
 
