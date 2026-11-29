@@ -36,4 +36,8 @@ and follow it before anything else.
 
 ## Practices
 
-Project practices (commit style, test commands, docs) go here.
+- Language: Rust. ga42 cannot run Rust builds; ask the org control where a build or
+  test run goes before starting one.
+- Git: trunk-based on `main`, per the `git-trunk` skill.
+- Docs: none yet. Scaffold with `ace-docs` before the first durable design doc;
+  `kagami.md` is the product brief to build the first spec from.
