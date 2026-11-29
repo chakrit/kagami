@@ -20,5 +20,16 @@ check each against the tool's current docs before implementing it.
 Open: whether each tool accepts plain `http://127.0.0.1` without extra trust flags (pip
 and cargo especially). This decides whether `kagami run` stays zero-config.
 
-Open: which ecosystems ship first. Go is the simplest protocol; npm matches the CI
-example in [`overview.md`](overview.md) (`kagami run pnpm install`).
+## Build order
+
+Ecosystems are built in this order (chakrit, 2026-11-29):
+
+1. Rust (cargo): "cargo first to basically self-dogfood"
+2. npm
+3. Python
+4. Go
+5. Ruby
+6. Java
+7. "everything else"
+
+Java has no protocol notes yet; they are added here before it is built.

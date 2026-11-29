@@ -29,7 +29,8 @@ Other commands:
 
 ## Planned features
 
-- **Ecosystems:** npm, Python, Ruby, Go, Rust, and other popular ones.
+- **Ecosystems,** in build order: Rust (cargo), npm, Python, Go, Ruby, Java, then
+  other popular ones.
 - **Cache layers,** tried in order: memory, local disk, S3-compatible storage (S3, R2),
   and possibly databases. A miss in every layer is fetched from the public registry or a
   mirror you configure.

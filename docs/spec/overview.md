@@ -25,8 +25,8 @@ the way back.
   with its own cache mode. See [`caching.md`](caching.md).
 - **Easy environment injection,** so existing tools use kagami without per-tool setup.
   See [`cli.md`](cli.md) and [`ecosystems.md`](ecosystems.md).
-- **Popular ecosystems:** npm, Python, Ruby, Go, Rust, and others that are popular. See
-  [`ecosystems.md`](ecosystems.md).
+- **Popular ecosystems:** Rust, npm, Python, Go, Ruby, Java, and others that are
+  popular, built in that order. See [`ecosystems.md`](ecosystems.md).
 
 ## Non-goals
 
