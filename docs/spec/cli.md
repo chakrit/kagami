@@ -104,6 +104,13 @@ not broken):
   [`rust.md`](rust.md) serve this; a disk layer keeps its cache across builds only when
   its directory is mounted too, or the config uses a remote layer such as R2.
 
+Hermetic build systems (Bazel, Buck2, Pants, Nix) and scripts that run tools under
+`env -i` clear the environment for each step, so `kagami run` cannot reach inside them.
+They are treated like containers: kagami goes inside, configured through the build
+system's own registry or mirror settings, not wrapped around it from outside (chakrit,
+2026-11-29: "i think `kagami run bazel build` needed to be treated like `kagami run
+docker run` i.e. kagami should be inside, not outside").
+
 Not a gap: `sudo`. People run `sudo kagami run cargo build`, which keeps kagami's
 environment, not `kagami run sudo cargo build` (chakrit, 2026-11-29: "are you
 suggesting people would sudo inside kagami?"). Do not list it as a gap or design around
