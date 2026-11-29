@@ -6,23 +6,40 @@ From the brief: npm, Python, Ruby, Go, Rust, "Whatever else that's popular".
 
 For each ecosystem kagami serves the registry's own protocol, rewrites download URLs in
 indexes to point back at itself, and tells `kagami env` which variables point the tools
-at it. The protocol and variable names below come from memory and are **unverified**:
-check each against the tool's current docs before implementing it.
+at it. The tool settings were checked on 2026-11-29 against each tool's docs, or its
+source where the docs are silent (marked "source"). The protocol notes come from memory
+and are **unverified**: check them against the registry's docs before implementing.
 
-| Ecosystem | Protocol kagami serves                                                | Pointing the tool at kagami                                                       | URL rewriting                   |
-| --------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------- |
-| Go        | GOPROXY protocol; `@v/<ver>.info/.mod/.zip` immutable                 | `GOPROXY`; the checksum database can stay direct or be proxied                    | none                            |
-| npm       | registry JSON (packuments) and tarballs                               | `npm_config_registry` (npm, pnpm); `YARN_NPM_REGISTRY_SERVER` (Yarn Berry)        | `dist.tarball` in packuments    |
-| Python    | PEP 503 simple HTML and PEP 691 JSON; files served from a second host | `PIP_INDEX_URL`; `UV_DEFAULT_INDEX` (uv)                                          | file links in index pages       |
-| Ruby      | compact index (`/versions`, `/info/<gem>`) and `/gems/*.gem`          | Bundler mirror setting (`BUNDLE_MIRROR__…`)                                       | none expected                   |
-| Rust      | sparse index and crate downloads                                      | source replacement, not settable by env; `kagami inject` or the shim's `--config` | `dl` in the index `config.json` |
+| Ecosystem | Protocol kagami serves                                                | Pointing the tool at kagami                                                                         | URL rewriting                   |
+| --------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Go        | GOPROXY protocol; `@v/<ver>.info/.mod/.zip` immutable                 | `GOPROXY`                                                                                           | none                            |
+| npm       | registry JSON (packuments) and tarballs                               | `npm_config_registry` (npm); `pnpm_config_registry` (pnpm); `YARN_NPM_REGISTRY_SERVER` (Yarn Berry) | `dist.tarball` in packuments    |
+| Python    | PEP 503 simple HTML and PEP 691 JSON; files served from a second host | `PIP_INDEX_URL` (pip); `UV_DEFAULT_INDEX` (uv; `UV_INDEX_URL` is deprecated)                        | file links in index pages       |
+| Ruby      | compact index (`/versions`, `/info/<gem>`) and `/gems/*.gem`          | `BUNDLE_MIRROR__HTTPS://RUBYGEMS__ORG/` (source)                                                    | none expected                   |
+| Rust      | sparse index and crate downloads                                      | source replacement, not settable by env; `kagami inject` or the shim's `--config`                   | `dl` in the index `config.json` |
 
 Cargo's docs mark every `source.*` key "Environment: not supported", so cargo needs a
 config file or `cargo --config <file>` ([`cli.md`](cli.md), "How `kagami run`
 injects").
 
-Open: whether each tool accepts plain `http://127.0.0.1` without extra trust flags (pip
-and cargo especially). This decides whether `kagami run` stays zero-config.
+Notes per tool:
+
+- pnpm does not read `npm_config_*` variables (pnpm docs: "Use `pnpm_config_*`
+  environment variables instead").
+- The Bundler variable name holds `:` and `/`, so a shell `export` cannot set it;
+  `kagami run` sets it on the child process directly (Bundler `settings.rb`, source).
+- Go's checksum database can stay direct or be proxied.
+
+Plain `http://127.0.0.1` decides whether `kagami run` stays zero-config:
+
+| Tool               | Plain HTTP on loopback                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| cargo              | accepted: `sparse+http://` works with no flag (cargo's own test registry uses it; source)   |
+| pip                | accepted: loopback is in pip's secure origins, no `--trusted-host` needed (source)          |
+| uv                 | accepted: no flag needed; `--allow-insecure-host` "is only applicable to HTTPS connections" |
+| Go                 | accepted: "`GOPROXY` URLs may have the schemes `https`, `http`, or `file`"                  |
+| Yarn Berry         | rejected unless the host is listed in `unsafeHttpWhitelist`, which has no loopback default  |
+| npm, pnpm, Bundler | not yet checked                                                                             |
 
 ## Build order
 
@@ -50,4 +67,4 @@ built last, after everything else (chakrit, 2026-11-29: "after, last even").
 - Pointing the tool at kagami is the operator's job in the container daemon's own
   config (Docker's `registry-mirrors`, containerd's registry hosts config), not
   `kagami run` or `kagami inject`. Docker's `registry-mirrors` applies only to Docker
-  Hub *(unverified)*.
+  Hub (Docker docs: "Only the central Hub can be mirrored").

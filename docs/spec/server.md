@@ -23,9 +23,10 @@ can use it.
 - TLS is optional: when the operator configures a certificate and key, the server also
   offers HTTP/2 through ALPN. Kagami never requires TLS.
 
-Open (unverified): which tools use h2c over plain HTTP. From memory most default to
-HTTP/1.1 there (curl in cargo, Node in npm, urllib3 in pip), so most HTTP/2 traffic to
-kagami would come with TLS.
+Checked 2026-11-29: none of cargo, npm, pip or uv sends HTTP/2 with prior knowledge
+over plain HTTP by default. Cargo asks libcurl for HTTP/2, which falls back to HTTP/1.1
+on `http://`; npm, pip and uv send HTTP/1.1 (from their source, not documented). So
+HTTP/2 traffic to kagami comes mainly with TLS; h2c serves clients that opt in.
 
 ## Authentication
 
