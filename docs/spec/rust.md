@@ -18,9 +18,12 @@ each rule below follows `github.com/ace-rs/ace` (its `Cargo.toml`, `AGENTS.md` a
 - `[profile.test] debug = "line-tables-only"`, as in ace.
 - `build.rs` embeds the short git hash; the version string is
   `<CARGO_PKG_VERSION> (<hash>)`. Versions change only with `cargo set-version`.
-- Every dependency added or changed needs chakrit's approval before `Cargo.toml` or
-  `Cargo.lock` changes (ace `AGENTS.md`). Dependencies turn default features off and
-  enable only what is used.
+- The agent picks dependencies without asking: a crate ace already uses first, otherwise
+  one that fits the `code` skill's Rust rules (chakrit, 2026-11-29: "you make those
+  decisions, i don't want more questions to think through. prefer ones i'm using w ace
+  but otherwise pick one that align with rust/code philosophy that we have"). This
+  replaces ace's rule that every dependency change needs approval. Dependencies turn
+  default features off and enable only what is used.
 
 ## Crates
 
@@ -34,8 +37,8 @@ each rule below follows `github.com/ace-rs/ace` (its `Cargo.toml`, `AGENTS.md` a
 | Tests                     | `tempfile`, `assert_cmd`, `predicates`                                                                      |
 
 **Async**, unlike ace, because kagami needs HTTP/2 ([`server.md`](server.md)), and
-Rust's HTTP/2 implementation runs on tokio. Proposed crates, each still needing approval
-before it enters `Cargo.toml`:
+Rust's HTTP/2 implementation runs on tokio. The async crates, picked under the
+dependency rule above, with `sha2` for artifact content hashes:
 
 | Need                 | Crate                                                                                                         |
 | -------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -43,6 +46,7 @@ before it enters `Cargo.toml`:
 | Server               | `hyper` with `hyper-util`'s connection builder for HTTP/1.1 and h2c on one port                               |
 | Optional TLS         | `tokio-rustls` on rustls with `ring`                                                                          |
 | Upstream HTTP client | `reqwest` with `http2`, `rustls-no-provider` and `ring` (`code` · rustls-ring-provider)                       |
+| Content hashes       | `sha2`                                                                                                        |
 
 ## Code layout
 
