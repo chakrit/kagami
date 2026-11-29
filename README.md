@@ -27,6 +27,7 @@ Other commands:
 | `kagami inject` | write the config files a tool needs, such as cargo's          |
 | `kagami init`   | create a `kagami.toml`                                       |
 | `kagami layers` | show the effective cache layers                              |
+| `kagami prune`  | remove stale cache entries; safe to run on a schedule        |
 
 ## Planned features
 

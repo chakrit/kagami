@@ -104,5 +104,12 @@ The variables per tool are in [`ecosystems.md`](ecosystems.md).
 | --------------- | ------------------------------------------------ |
 | `kagami init`   | Create the initial `kagami.toml`.                |
 | `kagami layers` | Print the effective layer configuration.         |
+| `kagami prune`  | Remove stale cache entries, for ops to run on a schedule. |
+
+chakrit, 2026-11-29: "We need a `kagami prune` command also. so ops could run these on a
+schedule to prune stale stuff."
+
+Open: what counts as stale (unused for a given age, over a size cap per layer, metadata
+past its freshness limit), and whether `prune` works on every layer or one at a time.
 
 More commands may follow; the brief leaves room ("whatever else").
