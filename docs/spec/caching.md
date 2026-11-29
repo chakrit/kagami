@@ -26,7 +26,7 @@ all to start with. i think just cache on first run process-global-wide"). A new 
 process sees what upstream has published since. The cache modes below govern artifacts.
 
 Artifacts and indexes pass through byte for byte: every tool checks hashes (npm
-`integrity`, pip and lockfile hashes, cargo index checksums, Go's checksum database),
+`integrity`, lockfile hashes, cargo index checksums, Go's checksum database),
 and kagami never edits what upstream returns (chakrit, 2026-11-29, on rewriting
 download URLs in npm packuments: "why? that's still reafching into tools'internals").
 Downloads reach kagami through each tool's own mirror settings; see

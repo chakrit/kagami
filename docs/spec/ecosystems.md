@@ -15,13 +15,13 @@ The tool settings were checked on 2026-11-29 against each tool's docs, or its
 source where the docs are silent (marked "source"). The protocol notes come from memory
 and are **unverified**: check them against the registry's docs before implementing.
 
-| Ecosystem | Protocol kagami serves                                                | Pointing the tool at kagami                                                                         | How downloads reach kagami                                                                                                     |
-| --------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Go        | GOPROXY protocol; `@v/<ver>.info/.mod/.zip` immutable                 | `GOPROXY`                                                                                           | same host: GOPROXY paths are relative                                                                                          |
-| npm       | registry JSON (packuments) and tarballs                               | `npm_config_registry` (npm); `pnpm_config_registry` (pnpm); `YARN_NPM_REGISTRY_SERVER` (Yarn Berry) | npm: `replace-registry-host` (default `npmjs`) fetches `registry.npmjs.org` URLs from the configured registry; pnpm: unchecked |
-| Python    | PEP 503 simple HTML and PEP 691 JSON; files served from a second host | `PIP_INDEX_URL` (pip); `UV_DEFAULT_INDEX` (uv; `UV_INDEX_URL` is deprecated)                        | pip: unchecked (PyPI file links name `files.pythonhosted.org`); uv: preview proxy indexes                                      |
-| Ruby      | compact index (`/versions`, `/info/<gem>`) and `/gems/*.gem`          | `BUNDLE_MIRROR__HTTPS://RUBYGEMS__ORG/` (source)                                                    | same host: the compact index links relative paths (unverified)                                                                 |
-| Rust      | sparse index and crate downloads                                      | source replacement, not settable by env; `kagami inject` or the shim's `--config`                   | kagami's own `config.json` `dl`, which every sparse registry serves for itself                                                 |
+| Ecosystem | Protocol kagami serves                                                | Pointing the tool at kagami                                                       | How downloads reach kagami                                                                                                     |
+| --------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Go        | GOPROXY protocol; `@v/<ver>.info/.mod/.zip` immutable                 | `GOPROXY`                                                                         | same host: GOPROXY paths are relative                                                                                          |
+| npm       | registry JSON (packuments) and tarballs                               | `npm_config_registry` (npm); `pnpm_config_registry` (pnpm)                        | npm: `replace-registry-host` (default `npmjs`) fetches `registry.npmjs.org` URLs from the configured registry; pnpm: unchecked |
+| Python    | PEP 503 simple HTML and PEP 691 JSON; files served from a second host | `UV_DEFAULT_INDEX` (uv; `UV_INDEX_URL` is deprecated)                             | uv: preview proxy indexes                                                                                                      |
+| Ruby      | compact index (`/versions`, `/info/<gem>`) and `/gems/*.gem`          | `BUNDLE_MIRROR__HTTPS://RUBYGEMS__ORG/` (source)                                  | same host: the compact index links relative paths (unverified)                                                                 |
+| Rust      | sparse index and crate downloads                                      | source replacement, not settable by env; `kagami inject` or the shim's `--config` | kagami's own `config.json` `dl`, which every sparse registry serves for itself                                                 |
 
 Cargo's docs mark every `source.*` key "Environment: not supported", so cargo needs a
 config file or `cargo --config <file>` ([`cli.md`](cli.md), "How `kagami run`
@@ -60,16 +60,14 @@ Notes per tool:
 
 Plain `http://127.0.0.1` decides whether `kagami run` stays zero-config:
 
-| Tool       | Plain HTTP on loopback                                                                          |
-| ---------- | ----------------------------------------------------------------------------------------------- |
-| cargo      | accepted: `sparse+http://` works with no flag (cargo's own test registry uses it; source)       |
-| pip        | accepted: loopback is in pip's secure origins, no `--trusted-host` needed (source)              |
-| uv         | accepted: no flag needed; `--allow-insecure-host` "is only applicable to HTTPS connections"     |
-| Go         | accepted: "`GOPROXY` URLs may have the schemes `https`, `http`, or `file`"                      |
-| Yarn Berry | rejected unless the host is listed in `unsafeHttpWhitelist`, which has no loopback default      |
-| npm        | accepted: `strict-ssl` applies only "when making requests to the registry via https" (source)   |
-| pnpm       | accepted: loopback http counts as a secure transport (`crates/network/src/auth/url.rs`, source) |
-| Bundler    | accepted: no scheme check on mirrors; Bundler's own tests use an http mirror (source)           |
+| Tool    | Plain HTTP on loopback                                                                          |
+| ------- | ----------------------------------------------------------------------------------------------- |
+| cargo   | accepted: `sparse+http://` works with no flag (cargo's own test registry uses it; source)       |
+| uv      | accepted: no flag needed; `--allow-insecure-host` "is only applicable to HTTPS connections"     |
+| Go      | accepted: "`GOPROXY` URLs may have the schemes `https`, `http`, or `file`"                      |
+| npm     | accepted: `strict-ssl` applies only "when making requests to the registry via https" (source)   |
+| pnpm    | accepted: loopback http counts as a secure transport (`crates/network/src/auth/url.rs`, source) |
+| Bundler | accepted: no scheme check on mirrors; Bundler's own tests use an http mirror (source)           |
 
 Lockfiles, checked 2026-11-29 in each tool's source:
 
