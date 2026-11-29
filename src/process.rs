@@ -2,6 +2,7 @@
 
 #[derive(Debug, thiserror::Error)]
 pub enum ProcessError {
+    #[cfg(unix)]
     #[error("cannot signal process {pid}: {reason}")]
     Signal { pid: u32, reason: String },
     #[cfg(not(unix))]
