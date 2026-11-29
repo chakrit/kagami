@@ -37,8 +37,8 @@ Java has no protocol notes yet; they are added here before it is built.
 ## Container registries
 
 Kagami also caches container registries (chakrit, 2026-11-29: "docker support we still
-should support docker registry caches tho, but not the `kagami run` use case."). Its
-place in the build order is not set yet.
+should support docker registry caches tho, but not the `kagami run` use case."). It is
+built last, after everything else (chakrit, 2026-11-29: "after, last even").
 
 - Protocol: the OCI distribution API (`/v2/…` manifests and blobs). Blobs are addressed
   by digest, which fits the content-addressed artifact store ([`caching.md`](caching.md));

@@ -22,7 +22,7 @@ Other commands:
 
 | Command         | What it does                                                 |
 | --------------- | ------------------------------------------------------------ |
-| `kagami serve`  | run the cache in the foreground                              |
+| `kagami serve`  | run the cache in the foreground (`--listen` to share it beyond localhost) |
 | `kagami env`    | print the environment variables that point tools at the cache |
 | `kagami inject` | write the config files a tool needs, such as cargo's          |
 | `kagami init`   | create a `kagami.toml`                                       |
