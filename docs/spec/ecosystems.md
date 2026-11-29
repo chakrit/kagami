@@ -59,19 +59,43 @@ Notes per tool:
 
 Plain `http://127.0.0.1` decides whether `kagami run` stays zero-config:
 
-| Tool               | Plain HTTP on loopback                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------- |
-| cargo              | accepted: `sparse+http://` works with no flag (cargo's own test registry uses it; source)   |
-| pip                | accepted: loopback is in pip's secure origins, no `--trusted-host` needed (source)          |
-| uv                 | accepted: no flag needed; `--allow-insecure-host` "is only applicable to HTTPS connections" |
-| Go                 | accepted: "`GOPROXY` URLs may have the schemes `https`, `http`, or `file`"                  |
-| Yarn Berry         | rejected unless the host is listed in `unsafeHttpWhitelist`, which has no loopback default  |
-| npm, pnpm, Bundler | not yet checked                                                                             |
+| Tool       | Plain HTTP on loopback                                                                          |
+| ---------- | ----------------------------------------------------------------------------------------------- |
+| cargo      | accepted: `sparse+http://` works with no flag (cargo's own test registry uses it; source)       |
+| pip        | accepted: loopback is in pip's secure origins, no `--trusted-host` needed (source)              |
+| uv         | accepted: no flag needed; `--allow-insecure-host` "is only applicable to HTTPS connections"     |
+| Go         | accepted: "`GOPROXY` URLs may have the schemes `https`, `http`, or `file`"                      |
+| Yarn Berry | rejected unless the host is listed in `unsafeHttpWhitelist`, which has no loopback default      |
+| npm        | accepted: `strict-ssl` applies only "when making requests to the registry via https" (source)   |
+| pnpm       | accepted: loopback http counts as a secure transport (`crates/network/src/auth/url.rs`, source) |
+| Bundler    | accepted: no scheme check on mirrors; Bundler's own tests use an http mirror (source)           |
 
-Lockfiles, not yet checked: from memory, npm's `package-lock.json` (`resolved`) and
-uv's `uv.lock` record registry URLs, so kagami's loopback URLs could land in committed
-lockfiles. Check before building npm and Python. `Cargo.lock` records the crates.io
-source under source replacement, so cargo is unaffected.
+Lockfiles, checked 2026-11-29 in each tool's source:
+
+- npm: `resolved` in `package-lock.json` is copied from the packument's `dist.tarball`
+  (pacote `lib/registry.js`), so a rewritten tarball URL would land in the lockfile.
+  npm's `replace-registry-host` (default `npmjs`) swaps `registry.npmjs.org` in recorded
+  URLs for the configured registry when fetching (arborist `reify.js`), so an unchanged
+  packument keeps `https://registry.npmjs.org/...` in the lockfile and still downloads
+  through the configured registry. Unchecked: whether that swap keeps a path prefix
+  such as `/npm/`.
+- pnpm: `pnpm-lock.yaml` stores only the integrity when the tarball URL can be rebuilt
+  from the name, version and configured registry, and the full URL otherwise
+  (`crates/lockfile/src/resolution.rs`); so a kagami-shaped tarball URL stays out of
+  the lockfile, while an unchanged npmjs.org URL is written in full.
+- uv: `uv.lock` records the index URL and file URLs (`crates/uv-lock`), so
+  `UV_DEFAULT_INDEX` pointed at kagami puts kagami's URL in the lockfile. uv 0.13.10
+  added preview proxy indexes (`[[proxy-index]]` with `proxy-for = "pypi"`) that keep
+  the upstream URLs in the lockfile; they need a config file and
+  `--preview-features proxy-index`.
+- Bundler: the mirror applies only when fetching; `Gemfile.lock` keeps the original
+  `https://rubygems.org/` remote.
+- `Cargo.lock` records the crates.io source under source replacement, so cargo is
+  unaffected.
+
+So npm and pnpm want opposite answers to the tarball rewrite in the table above: npm
+keeps a clean lockfile only without it, pnpm only with it. Settle this before building
+npm.
 
 ## Build order
 
