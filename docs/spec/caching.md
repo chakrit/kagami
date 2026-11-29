@@ -109,3 +109,10 @@ independent of the configured policy (chakrit, 2026-11-29: "layers may have thei
 internal cache machinery that make sense, for example r2 we probably enable some basic
 http caching and such (because that's already the way http works, regardless of how we
 configure anything"). No config setting exposes this machinery.
+
+Kagami's time settings and HTTP caching do not compete; they sit at different levels.
+Within a kagami freshness window, kagami makes no HTTP call at all. After it, kagami
+makes the call, and whether HTTP answers from its own cache is HTTP's business (chakrit,
+2026-11-29: "the 5m is like = no http call at all but after 5m = http call and if http
+return cache, that's http's problem"). A layer that talks HTTP to its backend, such as
+R2, follows standard HTTP caching headers as part of its own machinery.
