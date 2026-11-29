@@ -41,9 +41,10 @@ that"). From the brief, every layer can be configured with a cache mode:
 | Mode    | Behavior                         |
 | ------- | -------------------------------- |
 | Full    | cache everything                 |
-| LRU/MRU | bound storage by evicting entries |
+| LRU     | bound storage by evicting the least recently used entries |
 
-More modes may follow ("whatever else?").
+MRU is dropped (chakrit, 2026-11-29: "drop mru"). More modes may follow ("whatever
+else?").
 
 ### Policy block
 
@@ -67,8 +68,9 @@ metadata_ttl = "5m" # how long metadata is served before revalidating
 Proposed defaults: `mode = "full"`, no `max_size` (required by `lru`), no `max_age`, and
 a `metadata_ttl` of a few minutes.
 
-Open: whether MRU stays a mode; evicting the most recently used entries rarely suits a
-package cache.
+No per-ecosystem settings (chakrit, 2026-11-29: "do we want per-ecosystem tho i feel
+like that's a bit much"). Adding an optional per-ecosystem table later would not break
+existing configs.
 
 ## Layer kinds
 
@@ -76,7 +78,7 @@ From the brief, with notes from the analysis:
 
 | Kind        | Use                                                                  | Notes                                                                 |
 | ----------- | -------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Memory      | small MRU/LRU, e.g. one build where several images fetch the same things | per process                                                       |
+| Memory      | small LRU, e.g. one build where several images fetch the same things | per process                                                       |
 | Local       | disk                                                                 | the default layer; also covers NFS and other mounted network storage |
 | S3-compat   | store mirrors on S3 or R2                                            |                                                                       |
 | PostgreSQL  | cache binaries in a database                                         | large blobs in Postgres are slow and bloat backups; better as the index |
