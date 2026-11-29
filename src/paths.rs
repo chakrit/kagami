@@ -58,20 +58,9 @@ fn resolve(cwd: PathBuf, get: impl Fn(&str) -> Option<OsString>) -> Result<Paths
     })
 }
 
-#[cfg(unix)]
 const HOME_VAR: &str = "HOME";
-#[cfg(windows)]
-const HOME_VAR: &str = "USERPROFILE";
-
-#[cfg(unix)]
 const CONFIG_VAR: &str = "XDG_CONFIG_HOME";
-#[cfg(windows)]
-const CONFIG_VAR: &str = "APPDATA";
-
-#[cfg(unix)]
 const CACHE_VAR: &str = "XDG_CACHE_HOME";
-#[cfg(windows)]
-const CACHE_VAR: &str = "LOCALAPPDATA";
 
 const CONFIG_FALLBACK: &str = ".config";
 const CACHE_FALLBACK: &str = ".cache";

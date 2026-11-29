@@ -17,7 +17,7 @@ public package registries: a single CLI that starts its own cache, with no image
 brew install chakrit/tap/kagami
 ```
 
-Or download a binary for macOS, Linux or Windows from the
+Or download a binary for macOS or Linux from the
 [releases page](https://github.com/chakrit/kagami/releases), or build from source with
 `cargo install --path .`. Changes per release are in [`CHANGELOG.md`](CHANGELOG.md).
 

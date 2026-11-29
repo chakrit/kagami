@@ -38,7 +38,6 @@ async fn shutdown_requested() {
             on_interrupt.notify_one();
         }
     });
-    #[cfg(unix)]
     {
         use tokio::signal::unix::{SignalKind, signal};
 

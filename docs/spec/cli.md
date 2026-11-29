@@ -115,8 +115,7 @@ executes build scripts and external subcommands". So build scripts, `cargo run` 
 
 Shim requirements (intended): find the real tool by searching `PATH` with the shim's own
 directory removed, so it never calls itself; add kagami's settings once even when nested
-shims stack; and work on Windows (a candidate is the `kagami` binary itself acting as
-the shim when invoked under the tool's name).
+shims stack.
 
 Each tool's facility, and how it is set, is in [`ecosystems.md`](ecosystems.md).
 

@@ -12,6 +12,9 @@ each rule below follows `github.com/ace-rs/ace` (its `Cargo.toml`, `AGENTS.md` a
 - Stable Rust pinned in `rust-toolchain.toml` (ace pins `channel = "1.96.0"`,
   `components = ["rustfmt", "clippy"]`, `profile = "minimal"`).
 - One binary crate, `edition = "2024"`, no workspace and no library crate.
+- Unix only: macOS and Linux. Windows is banned: no Windows target, build, code path
+  or `cfg` branch (chakrit, 2026-11-29: "drop windows support and completely ban it,
+  thanks.").
 - `license = "MIT"`, matching the repo's `LICENSE` (chakrit, 2026-11-29: "MIT's fine").
 - `src/main.rs` starts with `#![deny(warnings)]`. A task is done only with
   `cargo clippy --all-targets --all-features` and `cargo test` both clean.
@@ -75,7 +78,7 @@ or `aws-lc-rs` (`code` · rustls-ring-provider).
   2026-11-29: "for files and path and such prefer xdg and then unix convention where
   make sense ok?").
 - Paths (`XDG_CONFIG_HOME`, `XDG_CACHE_HOME`, `XDG_RUNTIME_DIR`, with empty meaning
-  unset; Windows equivalents) are resolved once in `main` and passed down. Nothing reads
+  unset) are resolved once in `main` and passed down. Nothing reads
   ambient paths later. ace hand-rolls this instead of the archived `dirs` crate.
 - Config and DTO structs: `#[derive(Default)]` with struct-level `#[serde(default)]`;
   serde parses, a separate pass validates.
@@ -96,6 +99,6 @@ or `aws-lc-rs` (`code` · rustls-ring-provider).
   build and test runs through Dagu on a `big=yes` worker (chakrit, 2026-11-29: "just use
   dagu to help w the builds"), per `~/work/control/dagu/guide.md`.
 - Release binaries cross-build for `{aarch64,x86_64}-apple-darwin`,
-  `{aarch64,x86_64}-unknown-linux-{gnu,musl}` and `x86_64-pc-windows-gnu`, as ace's
-  `build-all.sh` does; targets, scripts and steps are in [`release.md`](release.md).
+  and `{aarch64,x86_64}-unknown-linux-{gnu,musl}`, as ace's `build-all.sh` does
+  without its Windows target; targets, scripts and steps are in [`release.md`](release.md).
   Release uses plain `cargo` and `git` with no release tooling.

@@ -28,8 +28,8 @@ GitHub release's notes.
 
 ## Assets
 
-Every GitHub release carries the seven binaries, named `kagami-<triple>`
-(`kagami-<triple>.exe` for Windows), and a `SHA256SUMS` file covering them:
+Every GitHub release carries the six binaries, named `kagami-<triple>`, and a
+`SHA256SUMS` file covering them. There is no Windows build ([`rust.md`](rust.md)):
 
 | Triple                       | Build                   |
 | ---------------------------- | ----------------------- |
@@ -39,7 +39,6 @@ Every GitHub release carries the seven binaries, named `kagami-<triple>`
 | `x86_64-unknown-linux-gnu`   | `cargo zigbuild`        |
 | `aarch64-unknown-linux-musl` | `cargo zigbuild`        |
 | `x86_64-unknown-linux-musl`  | `cargo zigbuild`        |
-| `x86_64-pc-windows-gnu`      | `cargo zigbuild`        |
 
 ## Steps
 

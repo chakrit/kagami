@@ -8,7 +8,7 @@ set -eu
 
 DARWIN_TARGETS="aarch64-apple-darwin x86_64-apple-darwin"
 ZIG_TARGETS="aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu
-aarch64-unknown-linux-musl x86_64-unknown-linux-musl x86_64-pc-windows-gnu"
+aarch64-unknown-linux-musl x86_64-unknown-linux-musl"
 OUTDIR=target/dist
 BUILDDIR="${CARGO_TARGET_DIR:-target}"
 
@@ -38,10 +38,7 @@ env -u SDKROOT cargo zigbuild --release $zig_flags
 rm -rf "$OUTDIR"
 mkdir -p "$OUTDIR"
 for target in $DARWIN_TARGETS $ZIG_TARGETS; do
-  case "$target" in
-    *-windows-*) cp "$BUILDDIR/$target/release/kagami.exe" "$OUTDIR/kagami-$target.exe" ;;
-    *) cp "$BUILDDIR/$target/release/kagami" "$OUTDIR/kagami-$target" ;;
-  esac
+  cp "$BUILDDIR/$target/release/kagami" "$OUTDIR/kagami-$target"
 done
 
 cd "$OUTDIR"

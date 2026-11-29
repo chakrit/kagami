@@ -68,7 +68,6 @@ pub fn run_cargo(
     exec(command, &real)
 }
 
-#[cfg(unix)]
 fn exec(mut command: Command, path: &Path) -> Result<i32, ShimError> {
     use std::os::unix::process::CommandExt;
 
@@ -79,29 +78,18 @@ fn exec(mut command: Command, path: &Path) -> Result<i32, ShimError> {
     })
 }
 
-#[cfg(not(unix))]
-fn exec(mut command: Command, path: &Path) -> Result<i32, ShimError> {
-    let status = command.status().map_err(|source| ShimError::Exec {
-        path: path.to_path_buf(),
-        source,
-    })?;
-
-    Ok(status.code().unwrap_or(1))
-}
-
 /// The first `tool` on PATH that is not kagami itself, so stacked shims from nested
 /// `kagami run`s add the settings once and never call each other.
 fn find_real(tool: &'static str, path_var: Option<&OsString>) -> Result<PathBuf, ShimError> {
     let me = std::env::current_exe()
         .and_then(|exe| exe.canonicalize())
         .ok();
-    let file = format!("{tool}{}", std::env::consts::EXE_SUFFIX);
 
     path_var
         .map(std::env::split_paths)
         .into_iter()
         .flatten()
-        .map(|dir| dir.join(&file))
+        .map(|dir| dir.join(tool))
         .filter(|candidate| candidate.is_file())
         .find(|candidate| candidate.canonicalize().ok() != me)
         .ok_or(ShimError::NotFound(tool))
@@ -128,11 +116,7 @@ impl ShimDir {
         let me = std::env::current_exe().map_err(setup)?;
         let bin = dir.path().join("bin");
         std::fs::create_dir(&bin).map_err(setup)?;
-        link(
-            &me,
-            &bin.join(format!("{CARGO}{}", std::env::consts::EXE_SUFFIX)),
-        )
-        .map_err(setup)?;
+        std::os::unix::fs::symlink(&me, bin.join(CARGO)).map_err(setup)?;
         let cargo_config = dir.path().join("cargo-config.toml");
         cargo::write_replacement(&cargo_config, addr)?;
 
@@ -144,18 +128,6 @@ impl ShimDir {
     }
 
     pub fn cargo(&self) -> PathBuf {
-        self.bin()
-            .join(format!("{CARGO}{}", std::env::consts::EXE_SUFFIX))
+        self.bin().join(CARGO)
     }
-}
-
-#[cfg(unix)]
-fn link(target: &Path, at: &Path) -> std::io::Result<()> {
-    std::os::unix::fs::symlink(target, at)
-}
-
-/// Symlinks need privileges on Windows; a copy of the binary works the same.
-#[cfg(not(unix))]
-fn link(target: &Path, at: &Path) -> std::io::Result<()> {
-    std::fs::copy(target, at).map(|_| ())
 }

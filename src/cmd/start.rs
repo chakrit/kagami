@@ -97,12 +97,8 @@ fn spawn_server(
 }
 
 /// Its own process group, so the terminal's Ctrl-C reaches only the foreground job.
-#[cfg(unix)]
 fn detach(command: &mut Command) {
     use std::os::unix::process::CommandExt;
 
     command.process_group(0);
 }
-
-#[cfg(not(unix))]
-fn detach(_command: &mut Command) {}

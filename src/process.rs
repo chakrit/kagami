@@ -2,15 +2,10 @@
 
 #[derive(Debug, thiserror::Error)]
 pub enum ProcessError {
-    #[cfg(unix)]
     #[error("cannot signal process {pid}: {reason}")]
     Signal { pid: u32, reason: String },
-    #[cfg(not(unix))]
-    #[error("stopping a server is not supported on this platform yet")]
-    Unsupported,
 }
 
-#[cfg(unix)]
 pub fn is_alive(pid: u32) -> bool {
     use nix::errno::Errno;
     use nix::sys::signal::kill;
@@ -26,15 +21,7 @@ pub fn is_alive(pid: u32) -> bool {
     }
 }
 
-/// Without a liveness check, every holder counts as running, so its locks and run files
-/// are never broken.
-#[cfg(not(unix))]
-pub fn is_alive(_pid: u32) -> bool {
-    true
-}
-
 /// Sends SIGTERM, which `kagami serve` handles by shutting down cleanly.
-#[cfg(unix)]
 pub fn terminate(pid: u32) -> Result<(), ProcessError> {
     use nix::sys::signal::{Signal, kill};
     use nix::unistd::Pid;
@@ -48,9 +35,4 @@ pub fn terminate(pid: u32) -> Result<(), ProcessError> {
         pid,
         reason: errno.desc().to_string(),
     })
-}
-
-#[cfg(not(unix))]
-pub fn terminate(_pid: u32) -> Result<(), ProcessError> {
-    Err(ProcessError::Unsupported)
 }
