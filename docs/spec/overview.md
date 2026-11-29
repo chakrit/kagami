@@ -48,8 +48,9 @@ It has been folded into this spec and removed; its quotes stand as his words.
   [`cli.md`](cli.md) and [`config.md`](config.md).
 - **Configurable cache layers** tried in order, each on its own storage backend, each
   with its own cache mode. See [`caching.md`](caching.md).
-- **Easy environment injection,** so existing tools use kagami without per-tool setup.
-  See [`cli.md`](cli.md) and [`ecosystems.md`](ecosystems.md).
+- **Easy environment injection,** so existing tools use kagami without per-tool setup,
+  through each tool's own mirror or proxy facility. See [`cli.md`](cli.md) and
+  [`ecosystems.md`](ecosystems.md).
 - **Popular ecosystems:** Rust, npm, Python, Go, Ruby, Java, and others that are
   popular, built in that order. See [`ecosystems.md`](ecosystems.md).
 

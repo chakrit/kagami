@@ -4,28 +4,74 @@ Status: draft
 
 From the brief: npm, Python, Ruby, Go, Rust, "Whatever else that's popular".
 
-For each ecosystem kagami serves the registry's own protocol, passes upstream's
-responses through unedited ([`caching.md`](caching.md), "Two cache classes"), and tells
-`kagami env` which variables point the tools at it. Downloads reach kagami through the
-tool's own mirror settings, never by editing the URLs an index carries. Intended: one port serves every ecosystem, each under its own path prefix (such
-as `/cargo/`), named when the ecosystem is built; kagami answers a tool's conditional
+## Attaching to tools
+
+Kagami attaches to a tool only through that tool's own mirror or proxy facility. It
+never replaces the tool's default registry or index (chakrit, 2026-11-29: "why the hell
+would you even think to replace the default index in the first place?"), and it passes
+upstream's responses through unedited ([`caching.md`](caching.md), "Two cache
+classes"). So the tool's source of record, and with it the lockfile, stays the public
+registry. `kagami env`, `kagami run` and `kagami inject` set the facility
+([`cli.md`](cli.md), "Environment commands").
+
+Checked 2026-11-29 in each tool's docs and source (npm 11.21.3, pnpm 12.24.0, uv
+0.13.10), not yet run against a live server:
+
+| Tool    | Its own mirror or proxy facility                                                  | Set by                                                  | Lockfile records                                 | Fit                          |
+| ------- | --------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------ | ---------------------------- |
+| cargo   | source replacement, documented for "Mirroring" (cargo book, "Source replacement") | config file only (`--config` via the shim, or `inject`) | the crates.io source (`src/sources/replaced.rs`) | built; see "Cargo" below     |
+| Go      | `GOPROXY`, Go's module proxy protocol (go.dev/ref/mod, "GOPROXY protocol")        | `GOPROXY`                                               | no proxy URL in `go.mod` or `go.sum`             | clean                        |
+| Bundler | `mirror.https://rubygems.org` (`bundle config`, "Mirrors of gem sources")         | `BUNDLE_MIRROR__HTTPS://RUBYGEMS__ORG/`                 | `remote: https://rubygems.org/`                  | clean                        |
+| npm     | `registry`, with `replace-registry-host` (default `npmjs`)                        | `npm_config_registry`                                   | `https://registry.npmjs.org/...`                 | clean                        |
+| pnpm    | `registry` only; no `replace-registry-host` equivalent                            | `pnpm_config_registry`                                  | the npmjs.org tarball URL in full                | none: tarballs bypass kagami |
+| uv      | `[[proxy-index]]` with `proxy-for` (preview, uv 0.13.10+)                         | a config file (`UV_CONFIG_FILE` / `--config-file`)      | the upstream index and file URLs                 | none without editing         |
+
+How each one routes downloads:
+
+- npm: when fetching, `replace-registry-host` swaps the protocol, host and port of a
+  `registry.npmjs.org` tarball URL for the configured registry's and keeps the
+  registry's path prefix, so with registry `http://127.0.0.1:2000/npm/` the tarball is
+  fetched from `http://127.0.0.1:2000/npm/react/-/react-18.2.0.tgz` (arborist
+  `reify.js`, `#registryResolved`). The swap applies to the fetch only; the lockfile
+  keeps the packument's npmjs.org URL.
+- pnpm: the resolver copies `dist.tarball` as given and installs fetch that URL
+  unchanged (`crates/resolving-npm-resolver`, `crates/deps-restorer`), so an unedited
+  packument sends tarball downloads straight to registry.npmjs.org. Only lockfile
+  entries that store an integrity alone, written earlier against registry.npmjs.org,
+  are rebuilt from the configured registry.
+- uv: a proxy index maps every file URL in the proxy's listing from the proxy's
+  `artifact-base-url` back to upstream, and an unmapped URL fails resolution
+  (`crates/uv-distribution-types/src/proxy_index.rs`). PyPI's listing carries absolute
+  `files.pythonhosted.org` URLs, so an unedited listing either fails or, with the
+  upstream `artifact-base-url`, downloads around kagami.
+- Go: requests are `$base/$module/@v/...` under the proxy URL, and with a proxy that
+  serves `/sumdb/<name>/supported`, checksum lookups go through it too and never to
+  sum.golang.org directly.
+- Bundler: the mirror is used for fetching and gem downloads; the lockfile writes the
+  Gemfile's remotes.
+- cargo: crate downloads follow the `dl` in the index's `config.json`. Kagami serves its
+  own `config.json`, whose `dl` names kagami; crates.io's says
+  `https://static.crates.io/crates`, so forwarding it would send downloads around
+  kagami.
+
+Tools with no clean fit wait for chakrit's call before they are built: pnpm, uv, and
+whether serving kagami's own `config.json` to cargo stays.
+
+## Protocols
+
+Intended: one port serves every ecosystem, each under its own path prefix (such as
+`/cargo/`), named when the ecosystem is built; kagami answers a tool's conditional
 requests (`If-None-Match`, `If-Modified-Since`) with 304 when the index is unchanged.
+The protocol notes below come from memory and are **unverified** except where marked:
+check them against the registry's docs before implementing.
 
-The tool settings were checked on 2026-11-29 against each tool's docs, or its
-source where the docs are silent (marked "source"). The protocol notes come from memory
-and are **unverified**: check them against the registry's docs before implementing.
-
-| Ecosystem | Protocol kagami serves                                                | Pointing the tool at kagami                                                       | How downloads reach kagami                                                                                                     |
-| --------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Go        | GOPROXY protocol; `@v/<ver>.info/.mod/.zip` immutable                 | `GOPROXY`                                                                         | same host: GOPROXY paths are relative                                                                                          |
-| npm       | registry JSON (packuments) and tarballs                               | `npm_config_registry` (npm); `pnpm_config_registry` (pnpm)                        | npm: `replace-registry-host` (default `npmjs`) fetches `registry.npmjs.org` URLs from the configured registry; pnpm: unchecked |
-| Python    | PEP 503 simple HTML and PEP 691 JSON; files served from a second host | `UV_DEFAULT_INDEX` (uv; `UV_INDEX_URL` is deprecated)                             | uv: preview proxy indexes                                                                                                      |
-| Ruby      | compact index (`/versions`, `/info/<gem>`) and `/gems/*.gem`          | `BUNDLE_MIRROR__HTTPS://RUBYGEMS__ORG/` (source)                                  | same host: the compact index links relative paths (unverified)                                                                 |
-| Rust      | sparse index and crate downloads                                      | source replacement, not settable by env; `kagami inject` or the shim's `--config` | kagami's own `config.json` `dl`, which every sparse registry serves for itself                                                 |
-
-Cargo's docs mark every `source.*` key "Environment: not supported", so cargo needs a
-config file or `cargo --config <file>` ([`cli.md`](cli.md), "How `kagami run`
-injects").
+| Ecosystem | Protocol kagami serves                                                |
+| --------- | --------------------------------------------------------------------- |
+| Go        | GOPROXY protocol; `@v/<ver>.info/.mod/.zip` immutable                 |
+| npm       | registry JSON (packuments) and tarballs                               |
+| Python    | PEP 503 simple HTML and PEP 691 JSON; files served from a second host |
+| Ruby      | compact index (`/versions`, `/info/<gem>`) and `/gems/*.gem`          |
+| Rust      | sparse index and crate downloads (built)                              |
 
 ### Cargo
 
@@ -50,13 +96,16 @@ or `Last-Modified` of a 200 for its next conditional request (checked 2026-11-29
 cargo's `src/sources/registry/http_remote.rs`). Without `api`, `cargo publish` and
 `cargo search` do not go through kagami; publishing is a non-goal.
 
-Notes per tool:
+### Tool notes
+
 
 - pnpm does not read `npm_config_*` variables (pnpm docs: "Use `pnpm_config_*`
   environment variables instead").
 - The Bundler variable name holds `:` and `/`, so a shell `export` cannot set it;
   `kagami run` sets it on the child process directly (Bundler `settings.rb`, source).
-- Go's checksum database can stay direct or be proxied.
+- Cargo's docs mark every `source.*` key "Environment: not supported", so cargo needs a
+  config file or `cargo --config <file>` ([`cli.md`](cli.md), "How `kagami run`
+  injects").
 
 Plain `http://127.0.0.1` decides whether `kagami run` stays zero-config:
 
@@ -68,34 +117,6 @@ Plain `http://127.0.0.1` decides whether `kagami run` stays zero-config:
 | npm     | accepted: `strict-ssl` applies only "when making requests to the registry via https" (source)   |
 | pnpm    | accepted: loopback http counts as a secure transport (`crates/network/src/auth/url.rs`, source) |
 | Bundler | accepted: no scheme check on mirrors; Bundler's own tests use an http mirror (source)           |
-
-Lockfiles, checked 2026-11-29 in each tool's source:
-
-- npm: `resolved` in `package-lock.json` is copied from the packument's `dist.tarball`
-  (pacote `lib/registry.js`), so a rewritten tarball URL would land in the lockfile.
-  npm's `replace-registry-host` (default `npmjs`) swaps `registry.npmjs.org` in recorded
-  URLs for the configured registry when fetching (arborist `reify.js`), so an unchanged
-  packument keeps `https://registry.npmjs.org/...` in the lockfile and still downloads
-  through the configured registry. Unchecked: whether that swap keeps a path prefix
-  such as `/npm/`.
-- pnpm: `pnpm-lock.yaml` stores only the integrity when the tarball URL can be rebuilt
-  from the name, version and configured registry, and the full URL otherwise
-  (`crates/lockfile/src/resolution.rs`); so a kagami-shaped tarball URL stays out of
-  the lockfile, while an unchanged npmjs.org URL is written in full.
-- uv: `uv.lock` records the index URL and file URLs (`crates/uv-lock`), so
-  `UV_DEFAULT_INDEX` pointed at kagami puts kagami's URL in the lockfile. uv 0.13.10
-  added preview proxy indexes (`[[proxy-index]]` with `proxy-for = "pypi"`) that keep
-  the upstream URLs in the lockfile; they need a config file and
-  `--preview-features proxy-index`.
-- Bundler: the mirror applies only when fetching; `Gemfile.lock` keeps the original
-  `https://rubygems.org/` remote.
-- `Cargo.lock` records the crates.io source under source replacement, so cargo is
-  unaffected.
-
-Kagami passes packuments through unedited, so npm's lockfile keeps
-`https://registry.npmjs.org/...`. Unchecked, before building npm: whether pnpm fetches an
-unedited npmjs.org tarball URL from the configured registry; if not, pnpm downloads
-around the cache unless a pnpm setting covers it.
 
 ## Build order
 

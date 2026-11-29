@@ -61,16 +61,21 @@ building `serve` (ledger, 2026-11-29):
 
 From the brief: kagami "must allow very easy to use local env injection".
 
-| Command                 | Behavior                                                                                                               |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `kagami env`            | Print the environment variables that point each tool at the server.                                                    |
-| `kagami run <command…>` | Run the command with those variables set and the config injected, then restore, for example `kagami run pnpm install`. |
-| `kagami inject`         | Write the tool config files a tool needs to use kagami.                                                                |
+Kagami attaches to a tool only through that tool's own mirror or proxy facility, never by
+replacing its default registry or index ([`ecosystems.md`](ecosystems.md), "Attaching
+to tools"). The commands below set that facility, by environment where the tool reads it
+from the environment and by a config file where it does not.
 
-`kagami inject` covers tools that environment variables cannot fully configure (chakrit,
+| Command                 | Behavior                                                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `kagami env`            | Print the environment variables that set each tool's mirror facility to the server, for tools that read it from the environment. |
+| `kagami run <command…>` | Run the command with each tool's mirror facility set to the server for its length only, for example `kagami run cargo build`.    |
+| `kagami inject`         | Write each tool's mirror facility into the tool's own config files, to stay set.                                                 |
+
+`kagami inject` covers tools whose mirror facility lives in a config file (chakrit,
 2026-11-29: "i think kagami inject is supposed to do that: inject cargo config or
-whatever config is needed"). Cargo is the first such case: its registry replacement
-needs a config file ([`ecosystems.md`](ecosystems.md)).
+whatever config is needed"). Cargo is the first such case: its source replacement is set
+only in a config file ([`ecosystems.md`](ecosystems.md)).
 
 ### Which server `kagami run` uses
 
@@ -90,11 +95,12 @@ kagami run it does a temporary inject and then restore"). It does this without t
 the user's files, so there is nothing to restore: a killed run cannot leave a tool
 pointed at a dead server, and parallel runs cannot overwrite each other.
 
-- Tools configurable by environment get variables on the child process.
-- Tools that are not get a **PATH shim** (chakrit, 2026-11-29: "path shim seems good"):
-  a directory prepended to `PATH` holding a wrapper named after the tool, which calls
-  the real tool with kagami's settings. Cargo is the first case: its registry
-  replacement cannot be set by environment, only by a config file or
+- A tool whose mirror facility is read from the environment gets the variable on the
+  child process.
+- A tool whose facility lives only in a config file gets a **PATH shim** (chakrit,
+  2026-11-29: "path shim seems good"): a directory prepended to `PATH` holding a wrapper
+  named after the tool, which calls the real tool with kagami's settings. Cargo is the
+  first case: its source replacement is set only by a config file or
   `cargo --config <file>`, so the shim adds `--config` with a temp file in kagami's run
   directory.
 - `kagami inject` on its own is the persistent form, for users who want the settings to
@@ -112,7 +118,7 @@ directory removed, so it never calls itself; add kagami's settings once even whe
 shims stack; and work on Windows (a candidate is the `kagami` binary itself acting as
 the shim when invoked under the tool's name).
 
-The variables per tool are in [`ecosystems.md`](ecosystems.md).
+Each tool's facility, and how it is set, is in [`ecosystems.md`](ecosystems.md).
 
 ### Nested calls and gaps
 

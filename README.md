@@ -33,7 +33,7 @@ Other commands:
 | `kagami serve`  | run the cache in the foreground (`--listen` to share it beyond localhost) |
 | `kagami stop`   | stop the background cache                                                 |
 | `kagami status` | list running caches, their addresses and sizes                            |
-| `kagami env`    | print the environment variables that point tools at the cache             |
+| `kagami env`    | print the environment variables that set each tool's mirror to the cache  |
 | `kagami inject` | write the config files a tool needs, such as cargo's                      |
 | `kagami init`   | create a `kagami.toml`                                                    |
 | `kagami layers` | show the effective cache layers                                           |
