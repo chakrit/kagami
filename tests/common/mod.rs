@@ -95,6 +95,20 @@ impl TestEnv {
     }
 }
 
+/// Stops the background server a test's `kagami run` or `kagami start` left for the
+/// sandbox's config, before the sandbox is removed. A test that started none gets a
+/// harmless "not running".
+impl Drop for TestEnv {
+    fn drop(&mut self) {
+        self.kagami()
+            .arg("stop")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .expect("run kagami stop");
+    }
+}
+
 pub struct Server {
     pub child: Child,
     pub addr: SocketAddr,
@@ -124,7 +138,7 @@ impl Drop for Server {
     }
 }
 
-fn first_run_file(dir: &Path) -> Option<PathBuf> {
+pub fn first_run_file(dir: &Path) -> Option<PathBuf> {
     std::fs::read_dir(dir)
         .ok()?
         .filter_map(|entry| entry.ok().map(|e| e.path()))

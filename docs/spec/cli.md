@@ -51,8 +51,14 @@ building `serve` (ledger, 2026-11-29):
 - Location: under the runtime directory (`$XDG_RUNTIME_DIR/kagami/`), falling back to
   `run/` under the cache directory where no runtime directory exists (macOS). A
   background server's log sits beside its run file.
-- Contents: the server's address and port, its process ID, the config key, and its
-  start time.
+- Contents: the server's address and port, its process ID, the config key, its start
+  time, and its kagami version.
+- One server per config: a starting server first claims the config by holding an
+  exclusive lock on a lock file beside the run file, for its whole life, and only then
+  binds and writes the run file (chakrit, 2026-11-29: "the race should be done via the
+  regular pid/run file thingie?!"). A server that cannot claim waits for the holder's
+  run file to answer, then exits with an error naming it. The operating system drops the
+  lock when its process ends, so a crashed server never blocks the next one.
 - Staleness: a run file whose process is gone, or whose address does not answer
   `/_kagami/status` with that process ID, counts as no server. A stopping server
   removes its run file only while the file is still its own.
@@ -79,14 +85,23 @@ only in a config file ([`ecosystems.md`](ecosystems.md)).
 
 ### Which server `kagami run` uses
 
-`kagami run` uses a running server when one matches, and otherwise starts a server for
-the length of the command and stops it after (chakrit, 2026-11-29: "A) but it must also
-detect existing running server (as per kagami.toml if set)"). A matching server is one
+`kagami run` uses a running server when one matches (chakrit, 2026-11-29: "A) but it
+must also detect existing running server (as per kagami.toml if set)"), and otherwise
+starts one in the background exactly as `kagami start` does and leaves it running: there
+is one server mode (chakrit, 2026-11-29: "i'm more thinking if kagami run would just
+start persistent servers and we'll only have that one mode"). A matching server is one
 running with the same `kagami.toml` the command would use, or with the defaults when no
-`kagami.toml` is set.
+`kagami.toml` is set. Two commands that start a server at once end up on the one server
+that wins the claim ("Run file").
 
-Two `kagami run`s that both start their own server share the layers' storage, which
-must therefore tolerate concurrent writers.
+`kagami run` and `kagami start` refuse a matching server of another kagami version with
+`version mismatch: server v<server>, client v<client>` (chakrit, 2026-11-29: "don't
+bother w the upgrade flow right now. perhaps only check for version mismatch is all" and
+"just say `version mistmatch, server vxxx client vxxx` or some such"); `kagami stop`
+clears it.
+
+Servers for different configs share the layers' storage when their layers point at the
+same place, which must therefore tolerate concurrent writers.
 
 ### How `kagami run` injects
 

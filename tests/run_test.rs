@@ -4,7 +4,8 @@
 mod common;
 
 use std::os::unix::fs::PermissionsExt;
-use std::process::Output;
+use std::path::Path;
+use std::process::{Child, Output, Stdio};
 
 use common::{FakeRegistry, TestEnv, config_with_fake};
 
@@ -30,6 +31,24 @@ fn setup() -> (TestEnv, FakeRegistry) {
 
 fn stdout(output: &Output) -> String {
     String::from_utf8_lossy(&output.stdout).into_owned()
+}
+
+fn stderr(output: &Output) -> String {
+    String::from_utf8_lossy(&output.stderr).into_owned()
+}
+
+/// The registry line the shim handed cargo, which names the server's address.
+fn registry_line(output: &Output) -> String {
+    stdout(output)
+        .lines()
+        .find(|l| l.starts_with("registry = "))
+        .expect("registry line")
+        .to_string()
+}
+
+fn read_json(path: &Path) -> serde_json::Value {
+    let text = std::fs::read_to_string(path).expect("run file");
+    serde_json::from_str(&text).expect("run file json")
 }
 
 #[test]
@@ -128,8 +147,100 @@ fn run_uses_a_running_server_and_leaves_it_running() {
 }
 
 #[test]
-fn a_server_started_for_one_run_stops_with_it() {
+fn a_server_started_by_run_keeps_serving_later_runs() {
     let (env, _registry) = setup();
+
+    let first = env
+        .kagami()
+        .args(["run", "cargo", "fetch"])
+        .output()
+        .expect("first run");
+    let status = env.kagami().arg("status").output().expect("status");
+    let second = env
+        .kagami()
+        .args(["run", "cargo", "fetch"])
+        .output()
+        .expect("second run");
+
+    assert!(first.status.success(), "{}", stderr(&first));
+    assert!(
+        stdout(&status).contains("kagami.toml  http://127.0.0.1:"),
+        "{}",
+        stdout(&status)
+    );
+    assert_eq!(registry_line(&first), registry_line(&second));
+}
+
+#[test]
+fn two_runs_at_once_share_one_server() {
+    let (env, _registry) = setup();
+
+    let runs: Vec<_> = (0..2)
+        .map(|_| {
+            env.kagami()
+                .args(["run", "cargo", "fetch"])
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .expect("spawn run")
+        })
+        .collect();
+    let outputs: Vec<Output> = runs
+        .into_iter()
+        .map(|run| run.wait_with_output().expect("wait run"))
+        .collect();
+
+    for output in &outputs {
+        assert!(output.status.success(), "{}", stderr(output));
+    }
+    assert_eq!(registry_line(&outputs[0]), registry_line(&outputs[1]));
+}
+
+#[test]
+fn a_second_server_for_one_config_is_refused() {
+    let (env, _registry) = setup();
+
+    let mut servers: Vec<Child> = (0..2)
+        .map(|_| {
+            env.kagami()
+                .args(["serve", "--listen", "127.0.0.1:0"])
+                .stdout(Stdio::null())
+                .stderr(Stdio::piped())
+                .spawn()
+                .expect("spawn serve")
+        })
+        .collect();
+    let first_exited = common::wait_for(|| {
+        servers
+            .iter_mut()
+            .position(|server| server.try_wait().expect("try_wait").is_some())
+    });
+    let loser = servers
+        .remove(first_exited)
+        .wait_with_output()
+        .expect("loser output");
+    let mut winner = servers.remove(0);
+    let winner_runs = winner.try_wait().expect("try_wait").is_none();
+    winner.kill().expect("kill winner");
+    winner.wait().expect("reap winner");
+
+    assert!(winner_runs, "both servers exited");
+    assert!(!loser.status.success());
+    assert!(
+        stderr(&loser).contains("already runs at http://127.0.0.1:"),
+        "{}",
+        stderr(&loser)
+    );
+}
+
+#[test]
+fn a_server_of_another_kagami_version_is_refused() {
+    let (env, _registry) = setup();
+    let started = env.kagami().arg("start").output().expect("start");
+    let run_file = common::first_run_file(&env.run_dir()).expect("run file");
+    let mut json = read_json(&run_file);
+    json["version"] = "0.0.1".into();
+    std::fs::write(&run_file, json.to_string()).expect("rewrite run file");
 
     let output = env
         .kagami()
@@ -137,14 +248,38 @@ fn a_server_started_for_one_run_stops_with_it() {
         .output()
         .expect("run");
 
-    assert!(output.status.success());
-    let leftovers: Vec<_> = std::fs::read_dir(env.run_dir())
-        .expect("run dir")
-        .filter_map(|e| e.ok())
-        .map(|e| e.path())
-        .filter(|p| p.extension().is_some_and(|ext| ext == "json"))
-        .collect();
-    assert!(leftovers.is_empty(), "{leftovers:?}");
+    assert!(started.status.success(), "{}", stderr(&started));
+    assert!(!output.status.success());
+    assert!(
+        stderr(&output).contains(&format!(
+            "version mismatch: server v0.0.1, client v{}",
+            env!("CARGO_PKG_VERSION")
+        )),
+        "{}",
+        stderr(&output)
+    );
+}
+
+#[test]
+fn a_run_file_left_by_a_dead_server_is_replaced() {
+    let (env, _registry) = setup();
+    let started = env.kagami().arg("start").output().expect("start");
+    let run_file = common::first_run_file(&env.run_dir()).expect("run file");
+    let mut json = read_json(&run_file);
+    let stopped = env.kagami().arg("stop").output().expect("stop");
+    // Above every PID macOS hands out (99998) and Linux's default limit (4194304).
+    json["pid"] = 4_194_305.into();
+    std::fs::write(&run_file, json.to_string()).expect("leave a dead run file");
+
+    let output = env
+        .kagami()
+        .args(["run", "cargo", "fetch"])
+        .output()
+        .expect("run");
+
+    assert!(started.status.success(), "{}", stderr(&started));
+    assert!(stopped.status.success(), "{}", stderr(&stopped));
+    assert!(output.status.success(), "{}", stderr(&output));
 }
 
 #[test]

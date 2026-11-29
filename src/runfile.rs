@@ -1,8 +1,8 @@
 //! Run files: how commands find the server running for their config
 //! (`docs/spec/cli.md`, "Run file"). One file per config key, written when a server
-//! starts and removed when it stops.
+//! starts and removed when it stops, beside the lock file that claims the config.
 
-use std::fs;
+use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{ErrorKind, Write};
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -20,6 +20,8 @@ const PORT_SPAN: u16 = 10000;
 pub enum RunFileError {
     #[error("no run file")]
     Missing,
+    #[error("another server holds the claim")]
+    Claimed,
     #[error("{}: {source}", path.display())]
     Io {
         path: PathBuf,
@@ -41,6 +43,8 @@ pub struct RunFile {
     pub config: String,
     /// Seconds since the Unix epoch.
     pub started: u64,
+    /// The kagami version the server runs.
+    pub version: String,
 }
 
 impl RunFile {
@@ -55,6 +59,7 @@ impl RunFile {
             pid: std::process::id(),
             config,
             started,
+            version: env!("CARGO_PKG_VERSION").to_string(),
         }
     }
 
@@ -76,6 +81,34 @@ pub fn path(run_dir: &Path, key: &str) -> PathBuf {
     let digest = format!("{:x}", Sha256::digest(key.as_bytes()));
 
     run_dir.join(format!("{}.json", &digest[..16]))
+}
+
+/// Held by the one server of a config for its whole life (`docs/spec/cli.md`, "Run
+/// file"). The operating system releases the lock when the process ends, however it ends.
+pub struct Claim {
+    _lock: File,
+}
+
+/// Claims the config for a server, or reports that another server holds it.
+pub fn claim(run_dir: &Path, key: &str) -> Result<Claim, RunFileError> {
+    let lock = path(run_dir, key).with_extension("lock");
+    let io = |source| RunFileError::Io {
+        path: lock.clone(),
+        source,
+    };
+
+    fs::create_dir_all(run_dir).map_err(io)?;
+    let file = OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(&lock)
+        .map_err(io)?;
+    match file.try_lock() {
+        Ok(()) => Ok(Claim { _lock: file }),
+        Err(TryLockError::WouldBlock) => Err(RunFileError::Claimed),
+        Err(TryLockError::Error(source)) => Err(io(source)),
+    }
 }
 
 /// The log a background server writes, next to its run file.

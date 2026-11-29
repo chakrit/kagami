@@ -33,7 +33,9 @@ kagami run cargo build    # run any command with the cache in front of the regis
 `kagami run` puts a small `cargo` wrapper first on `PATH` that points cargo at the
 cache; nothing in your own cargo config changes. `kagami inject` makes the change
 permanent instead, in `~/.cargo/config.toml`. Each config gets the same port on every
-run, so cargo's own download cache stays warm between runs.
+run, so cargo's own download cache stays warm between runs. Without `kagami start`,
+`kagami run` starts the cache in the background itself and leaves it running for later
+runs; `kagami stop` stops it.
 
 Other commands:
 

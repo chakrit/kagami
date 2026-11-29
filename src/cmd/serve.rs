@@ -4,23 +4,13 @@ use std::sync::Arc;
 use tokio::sync::Notify;
 
 use super::{CmdError, Ctx};
-use crate::instance::{self, InstanceError};
+use crate::instance;
 use crate::upstream::Client;
 
 pub async fn run(ctx: &Ctx, listen: Option<SocketAddr>) -> Result<i32, CmdError> {
     let config = ctx.load()?;
     let key = config.origin.key();
     let client = Client::new()?;
-    match instance::find_live(&ctx.paths.run, &key, &client).await {
-        Ok(run) => {
-            return Err(CmdError::AlreadyRunning {
-                config: key,
-                address: run.address,
-            });
-        }
-        Err(InstanceError::NotRunning { .. }) => {}
-        Err(e) => return Err(e.into()),
-    }
 
     let bound = instance::bind(&config, &ctx.paths.run, listen, client).await?;
     println!("kagami: serving {key} on http://{}", bound.addr());

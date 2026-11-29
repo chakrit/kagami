@@ -112,20 +112,11 @@ pub enum CmdError {
     Upstream(#[from] UpstreamError),
     #[error("cannot start the async runtime: {0}")]
     Runtime(std::io::Error),
-    #[error("a server for {config} already runs at http://{address}")]
-    AlreadyRunning { config: String, address: String },
-    #[error("the server did not come up; its log is {}", log.display())]
-    StartFailed { log: PathBuf },
     #[error("server process {pid} did not stop")]
     StopTimedOut { pid: u32 },
     #[error("cannot run {program}: {source}")]
     Spawn {
         program: String,
-        source: std::io::Error,
-    },
-    #[error("{}: {source}", path.display())]
-    Io {
-        path: PathBuf,
         source: std::io::Error,
     },
     #[error("a background task stopped: {0}")]
@@ -136,7 +127,7 @@ impl CmdError {
     fn class(&self) -> ExitClass {
         match self {
             Self::Paths(_) | Self::Config(_) => ExitClass::Usage,
-            Self::Instance(InstanceError::NotRunning { .. })
+            Self::Instance(InstanceError::NotRunning { .. } | InstanceError::Spawn(_))
             | Self::Upstream(_)
             | Self::Spawn { .. } => ExitClass::Unavailable,
             Self::Instance(_)
@@ -145,10 +136,7 @@ impl CmdError {
             | Self::Shim(_)
             | Self::Process(_)
             | Self::Runtime(_)
-            | Self::AlreadyRunning { .. }
-            | Self::StartFailed { .. }
             | Self::StopTimedOut { .. }
-            | Self::Io { .. }
             | Self::Task(_) => ExitClass::Operational,
         }
     }
