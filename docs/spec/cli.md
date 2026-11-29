@@ -94,9 +94,6 @@ Known gaps, where a nested call bypasses kagami and fetches upstream directly (s
 not broken):
 
 - A tool that calls the real binary by an absolute path it did not get from kagami.
-- A tool that resets the environment or `PATH`: `sudo`, `env -i`, some dev shells.
-- `sudo`, `env -i` and similar resets (proposed: accepted as gaps, since they drop the
-  environment on purpose and the call still works uncached).
 - Containers (`docker build`, `docker run`): they inherit neither, and `127.0.0.1` inside
   a container is not the host. Kagami does not reach into containers from outside
   (chakrit, 2026-11-29: "no, no docker support from outside. the assumption, if user
