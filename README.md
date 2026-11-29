@@ -1,0 +1,56 @@
+# kagami
+
+Kagami (鏡, "mirror") is a small, local-first cache for public package registries. Point
+your package manager at it and repeat installs come from your own disk, or from a shared
+bucket in CI, instead of from the internet.
+
+It is meant as a lightweight alternative to Sonatype Nexus for the one job of mirroring
+upstream packages: a single CLI that starts its own cache, with no image hosting.
+
+**Status:** design stage. There is no code yet; nothing below works today.
+
+## Planned usage
+
+In CI, two commands with no config file:
+
+```sh
+kagami start              # start the cache in the background (disk cache by default)
+kagami run pnpm install   # run any command with the cache in front of the registry
+```
+
+Other commands:
+
+| Command         | What it does                                                 |
+| --------------- | ------------------------------------------------------------ |
+| `kagami serve`  | run the cache in the foreground                              |
+| `kagami env`    | print the environment variables that point tools at the cache |
+| `kagami init`   | create a `kagami.toml`                                       |
+| `kagami layers` | show the effective cache layers                              |
+
+## Planned features
+
+- **Ecosystems:** npm, Python, Ruby, Go, Rust, and other popular ones.
+- **Cache layers,** tried in order: memory, local disk, S3-compatible storage (S3, R2),
+  and possibly databases. A miss in every layer is fetched from the public registry or a
+  mirror you configure.
+- **One TOML file,** with `$VAR` substitution so secrets stay in the environment:
+
+  ```toml
+  layers = ["disk", "r2", "source"]
+
+  [layers.disk]
+  kind = "local"
+  path = "/var/cache/kagami"
+
+  [layers.r2]
+  kind = "r2"
+  key = "$KAGAMI_R2_KEY"
+  ```
+
+## Design
+
+The design lives in [`docs/spec/`](docs/spec/README.md).
+
+## License
+
+Not chosen yet.

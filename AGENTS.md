@@ -41,6 +41,10 @@ and follow it before anything else.
   `~/.config/dagu/dags/` as `chakrit-kagami-<job>.yaml`, never in this repo.
 - Git: trunk-based on `main`, per the `git-trunk` skill.
 - Rust conventions, crates and build targets: `docs/spec/rust.md`.
+- `README.md` is for humans: what kagami is, how to install and use it, and where it
+  stands. Keep it current in the same change as any user-facing change (chakrit,
+  2026-11-29: "note to create and maintain a readme.md for humans as well"). Agent rules
+  and design detail stay in this file and `docs/spec/`.
 
 ## Durable artifacts
 
