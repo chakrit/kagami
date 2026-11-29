@@ -17,14 +17,14 @@ registry. `kagami env`, `kagami run` and `kagami inject` set the facility
 Checked 2026-11-29 in each tool's docs and source (npm 11.21.3, pnpm 12.24.0, uv
 0.13.10), not yet run against a live server:
 
-| Tool    | Its own mirror or proxy facility                                                  | Set by                                                  | Lockfile records                                 | Fit                          |
-| ------- | --------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------ | ---------------------------- |
-| cargo   | source replacement, documented for "Mirroring" (cargo book, "Source replacement") | config file only (`--config` via the shim, or `inject`) | the crates.io source (`src/sources/replaced.rs`) | built; see "Cargo" below     |
-| Go      | `GOPROXY`, Go's module proxy protocol (go.dev/ref/mod, "GOPROXY protocol")        | `GOPROXY`                                               | no proxy URL in `go.mod` or `go.sum`             | clean                        |
-| Bundler | `mirror.https://rubygems.org` (`bundle config`, "Mirrors of gem sources")         | `BUNDLE_MIRROR__HTTPS://RUBYGEMS__ORG/`                 | `remote: https://rubygems.org/`                  | clean                        |
-| npm     | `registry`, with `replace-registry-host` (default `npmjs`)                        | `npm_config_registry`                                   | `https://registry.npmjs.org/...`                 | clean                        |
-| pnpm    | `registry` only; no `replace-registry-host` equivalent                            | `pnpm_config_registry`                                  | the npmjs.org tarball URL in full                | none: tarballs bypass kagami |
-| uv      | `[[proxy-index]]` with `proxy-for` (preview, uv 0.13.10+)                         | a config file (`UV_CONFIG_FILE` / `--config-file`)      | the upstream index and file URLs                 | none without editing         |
+| Tool    | Its own mirror or proxy facility                                                  | Set by                                                  | Lockfile records                                                                                                                     | Fit                                                                                                                               |
+| ------- | --------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| cargo   | source replacement, documented for "Mirroring" (cargo book, "Source replacement") | config file only (`--config` via the shim, or `inject`) | the crates.io source (`src/sources/replaced.rs`)                                                                                     | built; see "Cargo" below                                                                                                          |
+| Go      | `GOPROXY`, Go's module proxy protocol (go.dev/ref/mod, "GOPROXY protocol")        | `GOPROXY`                                               | no proxy URL in `go.mod` or `go.sum`                                                                                                 | clean                                                                                                                             |
+| Bundler | `mirror.https://rubygems.org` (`bundle config`, "Mirrors of gem sources")         | `BUNDLE_MIRROR__HTTPS://RUBYGEMS__ORG/`                 | `remote: https://rubygems.org/`                                                                                                      | clean                                                                                                                             |
+| npm     | `registry`, with `replace-registry-host` (default `npmjs`)                        | `npm_config_registry`                                   | `https://registry.npmjs.org/...`                                                                                                     | clean                                                                                                                             |
+| pnpm    | `registry` only; no `replace-registry-host` equivalent                            | `pnpm_config_registry`                                  | only the integrity for npmjs.org packages, rebuilt from the configured registry; a package resolved fresh, its npmjs.org URL in full | installs from a committed lockfile go through kagami; fresh resolution downloads around it (from source, check when building npm) |
+| uv      | `[[proxy-index]]` with `proxy-for` (preview, uv 0.13.10+)                         | a config file (`UV_CONFIG_FILE` / `--config-file`)      | the upstream index and file URLs                                                                                                     | none without editing                                                                                                              |
 
 How each one routes downloads:
 
@@ -54,8 +54,9 @@ How each one routes downloads:
   `https://static.crates.io/crates`, so forwarding it would send downloads around
   kagami.
 
-Tools with no clean fit wait for chakrit's call before they are built: pnpm, uv, and
-whether serving kagami's own `config.json` to cargo stays.
+uv is checked again when Python is built: whether a proxy index works with an unedited
+PyPI listing. Cargo's `config.json` is the registry's own file, which every cargo
+registry serves for itself, so kagami serving its own edits nothing from upstream.
 
 ## Protocols
 
