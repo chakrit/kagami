@@ -9,8 +9,8 @@ From the brief: npm, Python, Ruby, Go, Rust, "Whatever else that's popular".
 Kagami attaches to a tool only through that tool's own mirror or proxy facility. It
 never replaces the tool's default registry or index (chakrit, 2026-11-29: "why the hell
 would you even think to replace the default index in the first place?"), and it passes
-upstream's responses through unedited ([`caching.md`](caching.md), "Two cache
-classes"). So the tool's source of record, and with it the lockfile, stays the public
+upstream's responses through unedited wherever it can ([`caching.md`](caching.md), "Two
+cache classes"). So the tool's source of record, and with it the lockfile, stays the public
 registry. `kagami env`, `kagami run` and `kagami inject` set the facility
 ([`cli.md`](cli.md), "Environment commands").
 
@@ -23,7 +23,7 @@ Checked 2026-11-29 in each tool's docs and source (npm 11.21.3, pnpm 12.24.0, uv
 | Go      | `GOPROXY`, Go's module proxy protocol (go.dev/ref/mod, "GOPROXY protocol")        | `GOPROXY`                                               | no proxy URL in `go.mod` or `go.sum`                                                                                                 | clean                                                                                                                             |
 | Bundler | `mirror.https://rubygems.org` (`bundle config`, "Mirrors of gem sources")         | `BUNDLE_MIRROR__HTTPS://RUBYGEMS__ORG/`                 | `remote: https://rubygems.org/`                                                                                                      | clean                                                                                                                             |
 | npm     | `registry`, with `replace-registry-host` (default `npmjs`)                        | `npm_config_registry`                                   | `https://registry.npmjs.org/...`                                                                                                     | clean                                                                                                                             |
-| pnpm    | `registry` only; no `replace-registry-host` equivalent                            | `pnpm_config_registry`                                  | only the integrity for npmjs.org packages, rebuilt from the configured registry; a package resolved fresh, its npmjs.org URL in full | installs from a committed lockfile go through kagami; fresh resolution downloads around it (from source, check when building npm) |
+| pnpm    | `registry` only; no `replace-registry-host` equivalent                            | `pnpm_config_registry`, at kagami's `/pnpm/`            | only the integrity: kagami's packuments name each tarball at pnpm's own URL for the configured registry                              | clean, with `dist.tarball` rewritten in pnpm's packuments (see below)                                                             |
 | uv      | `[[proxy-index]]` with `proxy-for` (preview, uv 0.13.10+)                         | a config file (`UV_CONFIG_FILE` / `--config-file`)      | the upstream index and file URLs                                                                                                     | none without editing                                                                                                              |
 
 How each one routes downloads:
@@ -36,9 +36,17 @@ How each one routes downloads:
   keeps the packument's npmjs.org URL.
 - pnpm: the resolver copies `dist.tarball` as given and installs fetch that URL
   unchanged (`crates/resolving-npm-resolver`, `crates/deps-restorer`), so an unedited
-  packument sends tarball downloads straight to registry.npmjs.org. Only lockfile
-  entries that store an integrity alone, written earlier against registry.npmjs.org,
-  are rebuilt from the configured registry.
+  packument sends tarball downloads straight to registry.npmjs.org. A lockfile entry
+  stores the integrity alone only when `dist.tarball` is the URL pnpm builds for the
+  configured registry (`npm_tarball_url`, `crates/lockfile/src/resolution/registry.rs`;
+  checked 2026-12-13 on pnpm main `2112f7e`). pnpm has no facility that routes an
+  unedited packument's downloads elsewhere, so kagami serves pnpm its own prefix,
+  `/pnpm/`, whose packuments name each tarball at that URL,
+  `<base>/pnpm/<name>/-/<name without scope>-<version>.tgz`, with every other field as
+  upstream sent it ([`caching.md`](caching.md), "Two cache classes"). Every pnpm
+  download then goes through kagami, and the lockfile stores the integrity alone, as it
+  does without kagami. npm keeps the unedited `/npm/` prefix, since npm's lockfile
+  records each `resolved` URL.
 - uv: a proxy index maps every file URL in the proxy's listing from the proxy's
   `artifact-base-url` back to upstream, and an unmapped URL fails resolution
   (`crates/uv-distribution-types/src/proxy_index.rs`). PyPI's listing carries absolute

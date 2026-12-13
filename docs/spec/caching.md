@@ -25,12 +25,18 @@ time setting for it (chakrit, 2026-11-29: "if metadata_ttl is 0, why have that k
 all to start with. i think just cache on first run process-global-wide"). A new server
 process sees what upstream has published since. The cache modes below govern artifacts.
 
-Artifacts and indexes pass through byte for byte, and kagami never edits what upstream
-returns (chakrit, 2026-11-29, on rewriting download URLs in npm packuments: "why?
-that's still reafching into tools'internals"). Every tool checks hashes (npm
-`integrity`, lockfile hashes, cargo index checksums, Go's checksum database). Downloads
-reach kagami through each tool's own mirror or proxy facility
-([`ecosystems.md`](ecosystems.md), "Attaching to tools").
+Artifacts and indexes pass through byte for byte wherever they can. Kagami edits what
+upstream returns only where a tool has no other way to fetch through kagami, as with
+pnpm ([`ecosystems.md`](ecosystems.md), "Attaching to tools"). chakrit, 2026-12-13, on
+rewriting `dist.tarball` in npm packuments for pnpm: "rewrite the ruling and go with
+this approach. the principle still stays tho but instead of hard ban it is still
+applied where it can be applied as much as possible". This replaces the earlier hard ban
+(chakrit, 2026-11-29, on rewriting download URLs in npm packuments: "why? that's still
+reafching into tools'internals").
+
+Every tool checks hashes (npm `integrity`, lockfile hashes, cargo index checksums, Go's
+checksum database). Downloads reach kagami through each tool's own mirror or proxy
+facility ([`ecosystems.md`](ecosystems.md), "Attaching to tools").
 
 ## Content addressing
 
