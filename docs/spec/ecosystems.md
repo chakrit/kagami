@@ -15,7 +15,8 @@ registry. `kagami env`, `kagami run` and `kagami inject` set the facility
 ([`cli.md`](cli.md), "Environment commands").
 
 Checked 2026-11-29 in each tool's docs and source (npm 11.21.3, pnpm 12.24.0, uv
-0.13.10), not yet run against a live server:
+0.13.10), pnpm and Gradle again on 2026-12-13 and uv's variables from uv's source
+(0.13.15), not yet run against a live server:
 
 | Tool    | Its own mirror or proxy facility                                                  | Set by                                                  | Lockfile records                                                                                                                     | Fit                                                                                                                               |
 | ------- | --------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -24,7 +25,8 @@ Checked 2026-11-29 in each tool's docs and source (npm 11.21.3, pnpm 12.24.0, uv
 | Bundler | `mirror.https://rubygems.org` (`bundle config`, "Mirrors of gem sources")         | `BUNDLE_MIRROR__HTTPS://RUBYGEMS__ORG/`                 | `remote: https://rubygems.org/`                                                                                                      | clean                                                                                                                             |
 | npm     | `registry`, with `replace-registry-host` (default `npmjs`)                        | `npm_config_registry`                                   | `https://registry.npmjs.org/...`                                                                                                     | clean                                                                                                                             |
 | pnpm    | `registry` only; no `replace-registry-host` equivalent                            | `pnpm_config_registry`, at kagami's `/pnpm/`            | only the integrity: kagami's packuments name each tarball at pnpm's own URL for the configured registry                              | clean, with `dist.tarball` rewritten in pnpm's packuments (see below)                                                             |
-| uv      | `[[proxy-index]]` with `proxy-for` (preview, uv 0.13.10+)                         | a config file (`UV_CONFIG_FILE` / `--config-file`)      | the upstream index and file URLs                                                                                                     | none without editing                                                                                                              |
+| uv      | `[[proxy-index]]` with `proxy-for` (preview, uv 0.13.10+)                         | the `UV_PROXY_INDEX` variables (uv 0.13.13+)            | the upstream index and file URLs                                                                                                     | clean, with file URLs rewritten onto kagami's `artifact-base-url` (see below)                                                     |
+| Gradle  | Maven `settings.xml` mirrors, `org.gradle.mirror.maven.settings` (incubating)     | `M2_HOME` and `GRADLE_OPTS` (`-D`)                      | `group:artifact:version` only, no URL (`gradle.lockfile`)                                                                            | clean; Gradle 9.8+ only (see below)                                                                                               |
 
 How each one routes downloads:
 
@@ -51,7 +53,28 @@ How each one routes downloads:
   `artifact-base-url` back to upstream, and an unmapped URL fails resolution
   (`crates/uv-distribution-types/src/proxy_index.rs`). PyPI's listing carries absolute
   `files.pythonhosted.org` URLs, so an unedited listing either fails or, with the
-  upstream `artifact-base-url`, downloads around kagami.
+  upstream `artifact-base-url`, downloads around kagami. uv has no other way through
+  kagami, so kagami's listings carry each file URL with the upstream
+  `artifact-base-url` prefix (`https://files.pythonhosted.org/packages/`) replaced by
+  kagami's, and every other part as upstream sent it ([`caching.md`](caching.md), "Two
+  cache classes"). uv maps those URLs back to upstream for `uv.lock` and downloads
+  through kagami. `kagami run` sets the proxy index by environment (`UV_PROXY_INDEX`
+  and `UV_PROXY_INDEX_<NAME>_*`, uv 0.13.13+, still a preview feature). Agreed with
+  chakrit 2026-12-13 ("go"), following his ruling in `caching.md`.
+- Gradle: since Gradle 9.8, the incubating Gradle property
+  `org.gradle.mirror.maven.settings=true` makes Gradle use the mirrors in Maven's user
+  and global `settings.xml`, matching Maven Central as `central` and the Plugin Portal
+  by the name `Gradle Central Plugin Repository` (gradle/gradle
+  `StartParameterBuildOptions.java` and `centralizing_repositories.adoc`, checked
+  2026-12-13). It is a Gradle property, not a project property, so
+  `ORG_GRADLE_PROJECT_*` does not set it; `GRADLE_OPTS` passing `-D` does
+  (`build_environment.adoc`, which recommends the same for `org.gradle.jvmargs`;
+  unverified by a run). `kagami run` sets `M2_HOME` to a temp directory whose
+  `conf/settings.xml` holds kagami's mirror, and sets `GRADLE_OPTS`; this reaches
+  `./gradlew` with no shim. Gradle older than 9.8 is not supported. A user's own
+  `~/.m2/settings.xml` mirror of `central` wins over kagami's. chakrit, 2026-12-13:
+  "ok fine", accepting Gradle 9.8+ through the Maven-settings mirror, attached by
+  `M2_HOME` plus `GRADLE_OPTS`, over editing `gradlew` or an init script.
 - Go: requests are `$base/$module/@v/...` under the proxy URL, and with a proxy that
   serves `/sumdb/<name>/supported`, checksum lookups go through it too and never to
   sum.golang.org directly.
@@ -62,8 +85,7 @@ How each one routes downloads:
   `https://static.crates.io/crates`, so forwarding it would send downloads around
   kagami.
 
-uv is checked again when Python is built: whether a proxy index works with an unedited
-PyPI listing. Cargo's `config.json` is the registry's own file, which every cargo
+Cargo's `config.json` is the registry's own file, which every cargo
 registry serves for itself, so kagami serving its own edits nothing from upstream.
 
 ## Protocols
